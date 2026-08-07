@@ -1,0 +1,14 @@
+﻿namespace EduLink.Application.Common.Exceptions
+{
+    public class ForbiddenAccessException : Exception
+    {
+        public ForbiddenAccessException() 
+            : base("You donot have permission to perform this action.")
+        {
+        }
+
+        public ForbiddenAccessException(string? message) : base(message)
+        {
+        }
+    }
+}

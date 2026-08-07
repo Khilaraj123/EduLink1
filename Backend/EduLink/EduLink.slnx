@@ -8,5 +8,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/EduLink.UnitTest/EduLink.UnitTest.csproj"/>
+    <Project Path="tests/EduLink.IntegrationTest/EduLink.IntegrationTest.csproj"/>
   </Folder>
 </Solution>

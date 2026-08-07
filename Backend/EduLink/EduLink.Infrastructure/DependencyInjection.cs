@@ -8,6 +8,7 @@ using EduLink.Application.Interfaces.Services.Notifications;
 using EduLink.Application.Interfaces.Services.Payments;
 using EduLink.Application.Interfaces.Services.User;
 using EduLink.Infrastructure.BackgroundJobs;
+using EduLink.Infrastructure.Realtime;
 using EduLink.Infrastructure.Services.Admin;
 using EduLink.Infrastructure.Services.Assignments;
 using EduLink.Infrastructure.Services.Authentication;
@@ -59,6 +60,8 @@ namespace EduLink.Infrastructure
             services.AddScoped<ICategoryService, CategoryService>();
             services.AddScoped<IFollowService, FollowService>();
             services.AddScoped<INotificationService, NotificationService>();
+            services.AddScoped<IEmailNotificationService, EmailNotificationService>();
+            services.AddScoped<ISignalRNotifier, SignalRNotifier>();
             services.AddScoped<IAdminService, AdminService>();
 
             // Mock Payment Services

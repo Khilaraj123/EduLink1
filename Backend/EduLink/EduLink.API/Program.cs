@@ -23,11 +23,18 @@ try
 
     builder.Host.UseSerilog((context, loggerConfig) =>
     {
+        var logFilePath = context.Configuration["Logging:FilePath"]
+            ?? @"D:\user\5th sem Project\Backend\EduLink\Logs\edulink-.log";
+
+        var logDirectory = Path.GetDirectoryName(logFilePath);
+        if (!string.IsNullOrEmpty(logDirectory))
+            Directory.CreateDirectory(logDirectory);
+
         loggerConfig
             .ReadFrom.Configuration(context.Configuration)
             .WriteTo.Console()
             .WriteTo.File(
-                path: @"D:\user\5th sem Project\Backend\EduLink\Logs\edulink-.log",
+                path: logFilePath,
                 rollingInterval: RollingInterval.Day,
                 retainedFileCountLimit: 30,
                 shared: true)
@@ -137,3 +144,5 @@ finally
 {
     Log.CloseAndFlush();
 }
+
+public partial class Program { }

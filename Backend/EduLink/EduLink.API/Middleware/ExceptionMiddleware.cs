@@ -1,6 +1,7 @@
-﻿using System.Net;
+using System.Net;
 using System.Text.Json;
 using EduLink.Application.Common.Exceptions;
+using EduLink.Domain.Common;
 
 namespace EduLink.API.Middleware
 {
@@ -31,6 +32,13 @@ namespace EduLink.API.Middleware
                     ex.Message);
             }
             catch (ValidationException ex)
+            {
+                await HandleExceptionAsync(
+                    context,
+                    HttpStatusCode.BadRequest,
+                    ex.Message);
+            }
+            catch (DomainException ex)
             {
                 await HandleExceptionAsync(
                     context,

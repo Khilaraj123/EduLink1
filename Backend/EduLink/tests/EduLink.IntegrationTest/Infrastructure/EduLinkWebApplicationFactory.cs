@@ -18,7 +18,7 @@ public sealed class EduLinkWebApplicationFactory : WebApplicationFactory<Program
 
         builder.UseSetting("ConnectionStrings:DefaultConnection", TestConnectionString);
         builder.UseSetting("Logging:FilePath", logFilePath);
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment("Testing");
     }
 }
 

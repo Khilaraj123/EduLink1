@@ -86,12 +86,10 @@ try
     // Configure the HTTP request pipeline.
     if (app.Environment.IsDevelopment())
     {
-        app.UseDeveloperExceptionPage();
         app.UseSwaggerConfiguration();
     }
     else
     {
-        app.UseExceptionHandler("/error");
         app.UseHsts();
     }
 

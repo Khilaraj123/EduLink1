@@ -1,12 +1,12 @@
 <Solution>
-  <Folder Name="/logs/" />
   <Folder Name="/src/">
-    <Project Path="EduLink.API/EduLink.API.csproj" />
-    <Project Path="EduLink.Application/EduLink.Application.csproj" />
-    <Project Path="EduLink.Domain/EduLink.Domain.csproj" />
-    <Project Path="EduLink.Infrastructure/EduLink.Infrastructure.csproj" />
-    <Project Path="EduLink.Persistence/EduLink.Persistence.csproj" />
+    <Project Path="EduLink.API/EduLink.API.csproj"/>
+    <Project Path="EduLink.Application/EduLink.Application.csproj"/>
+    <Project Path="EduLink.Domain/EduLink.Domain.csproj"/>
+    <Project Path="EduLink.Infrastructure/EduLink.Infrastructure.csproj"/>
+    <Project Path="EduLink.Persistence/EduLink.Persistence.csproj"/>
   </Folder>
-  <Folder Name="/tests/" />
-  <Folder Name="/tests/EduLink.UnitTests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/EduLink.UnitTest/EduLink.UnitTest.csproj"/>
+  </Folder>
 </Solution>

@@ -32,9 +32,9 @@
         {
             return new PaginatedList<T>(
                 items,
-                totalCount,
                 pageNumber,
-                pageSize
+                pageSize,
+                totalCount
                 );
         }
     }

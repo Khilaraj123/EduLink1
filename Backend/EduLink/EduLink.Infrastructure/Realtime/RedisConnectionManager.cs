@@ -1,6 +1,7 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using EduLink.Application.Interfaces.Realtime;
 using Microsoft.Extensions.Logging;
+using StackExchange.Redis;
 
 namespace EduLink.Infrastructure.Realtime
 {
@@ -8,10 +9,20 @@ namespace EduLink.Infrastructure.Realtime
     {
         private readonly ConcurrentDictionary<string, string> _connections = new(); // userId -> connectionId
         private readonly ILogger<RedisConnectionManager> _logger;
+        private readonly ISubscriber _subscriber;
 
-        public RedisConnectionManager(ILogger<RedisConnectionManager> logger)
+        public RedisConnectionManager(ILogger<RedisConnectionManager> logger, IConnectionMultiplexer multiplexer)
         {
             _logger = logger;
+            _subscriber = multiplexer.GetSubscriber();
+
+            // Subscribe to the broadcast channel to receive messages from other instances
+            _subscriber.Subscribe(RedisChannel.Literal("edulink-broadcast"), (channel, message) =>
+            {
+                _logger.LogInformation("[Redis Received] {Message}", message);
+                // In a full SignalR scaleout, the Redis backplane handles this automatically.
+                // For this manual implementation, we just log the received broadcast.
+            });
         }
 
         public void AddConnection(string userId, string connectionId)
@@ -36,11 +47,10 @@ namespace EduLink.Infrastructure.Realtime
             return _connections.Values;
         }
 
-        // In a real Redis implementation, you would use pub/sub to broadcast
         public void BroadcastMessage(string message)
         {
-            // TODO: Implement Redis Pub/Sub for cross-server broadcasting
-            _logger.LogInformation("[Broadcast] " + message);
+            _subscriber.Publish(RedisChannel.Literal("edulink-broadcast"), message);
+            _logger.LogInformation("[Broadcast Published] " + message);
         }
     }
 }

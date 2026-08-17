@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.Common.Exceptions;
 using EduLink.Application.DTOs.Assignment;
 using EduLink.Application.Interfaces.Persistence;
@@ -45,6 +45,15 @@ public sealed class SubmissionService : ISubmissionService
         var assignment = await GetAssignmentOrThrowAsync(assignmentId, cancellationToken);
 
         return _mapper.Map<IReadOnlyCollection<SubmissionDto>>(assignment.Submissions);
+    }
+
+    public async Task<int> GetSubmissionCountByAssignmentIdAsync(
+        Guid assignmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var assignment = await GetAssignmentOrThrowAsync(assignmentId, cancellationToken);
+
+        return assignment.Submissions.Count;
     }
 
     public async Task<SubmissionDto> GetByStudentAndAssignmentAsync(

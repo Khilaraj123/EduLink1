@@ -11,6 +11,7 @@ using EduLink.Application.Interfaces.Services.User;
 using EduLink.Infrastructure.BackgroundJobs;
 using EduLink.Infrastructure.Realtime;
 using EduLink.Infrastructure.Services.Admin;
+using StackExchange.Redis;
 using EduLink.Infrastructure.Services.Assignments;
 using EduLink.Infrastructure.Services.Authentication;
 using EduLink.Infrastructure.Services.Certificates;
@@ -64,6 +65,10 @@ namespace EduLink.Infrastructure
             services.AddScoped<INotificationService, NotificationService>();
             services.AddScoped<IEmailNotificationService, EmailNotificationService>();
             services.AddScoped<ISignalRNotifier, SignalRNotifier>();
+
+            var redisConfiguration = configuration.GetConnectionString("Redis") ?? "localhost:6379";
+            services.AddSingleton<IConnectionMultiplexer>(sp => 
+                ConnectionMultiplexer.Connect(redisConfiguration));
             services.AddScoped<IAdminService, AdminService>();
 
             // Mock Payment Services

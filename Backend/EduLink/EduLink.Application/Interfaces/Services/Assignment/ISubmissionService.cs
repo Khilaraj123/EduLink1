@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Assignment;
+using EduLink.Application.DTOs.Assignment;
 
 namespace EduLink.Application.Interfaces.Services.Assignment
 {
@@ -8,6 +8,10 @@ namespace EduLink.Application.Interfaces.Services.Assignment
             CancellationToken cancellationToken = default);
 
         Task<IReadOnlyCollection<SubmissionDto>> GetByAssignmentIdAsync(
+            Guid assignmentId,
+            CancellationToken cancellationToken = default);
+
+        Task<int> GetSubmissionCountByAssignmentIdAsync(
             Guid assignmentId,
             CancellationToken cancellationToken = default);
 

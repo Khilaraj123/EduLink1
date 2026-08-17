@@ -12,15 +12,18 @@ namespace EduLink.API.Controllers.Assignments;
 public class AssignmentsController : ControllerBase
 {
     private readonly IAssignmentService _assignmentService;
+    private readonly ISubmissionService _submissionService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<AssignmentsController> _logger;
 
     public AssignmentsController(
         IAssignmentService assignmentService,
+        ISubmissionService submissionService,
         ICurrentUserService currentUserService,
         ILogger<AssignmentsController> logger)
     {
         _assignmentService = assignmentService;
+        _submissionService = submissionService;
         _currentUserService = currentUserService;
         _logger = logger;
     }
@@ -148,6 +151,7 @@ public class AssignmentsController : ControllerBase
         try
         {
             var assignment = await _assignmentService.GetByIdAsync(assignmentId, cancellationToken);
+            var submissionsCount = await _submissionService.GetSubmissionCountByAssignmentIdAsync(assignmentId, cancellationToken);
 
             return Ok(new
             {
@@ -157,7 +161,7 @@ public class AssignmentsController : ControllerBase
                 assignment.DueDate,
                 assignment.MaxScore,
                 assignment.CreatedAt,
-                submissionsCount = 0 // TODO: Add submission count from SubmissionService
+                submissionsCount = submissionsCount
             });
         }
         catch (Exception ex)

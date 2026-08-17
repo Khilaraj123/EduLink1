@@ -102,12 +102,17 @@ namespace EduLink.API.Controllers.Certificates
             {
                 var certificate = await _certificateService.GetByIdAsync(certificateId, cancellationToken);
 
-                // TODO: Generate or fetch PDF from storage
-                // For now, redirect to PDF URL if available
                 if (string.IsNullOrEmpty(certificate.PdfUrl))
                     return BadRequest(new { message = "Certificate PDF not available" });
 
-                return Redirect(certificate.PdfUrl);
+                var relativePath = certificate.PdfUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+                var physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", relativePath);
+                
+                if (!System.IO.File.Exists(physicalPath))
+                    return NotFound(new { message = "Certificate PDF file not found on disk" });
+
+                var stream = new FileStream(physicalPath, FileMode.Open, FileAccess.Read);
+                return File(stream, "application/pdf", $"certificate-{certificate.VerificationCode}.pdf");
             }
             catch (Exception ex)
             {

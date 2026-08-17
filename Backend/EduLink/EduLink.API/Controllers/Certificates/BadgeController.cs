@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+using EduLink.Application.Interfaces.Services.Certificate;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EduLink.API.Controllers.Certificates;
@@ -8,28 +9,22 @@ namespace EduLink.API.Controllers.Certificates;
 [Authorize]
 public class BadgeController : ControllerBase
 {
+    private readonly IBadgeService _badgeService;
     private readonly ILogger<BadgeController> _logger;
 
-    public BadgeController(ILogger<BadgeController> logger)
+    public BadgeController(IBadgeService badgeService, ILogger<BadgeController> logger)
     {
+        _badgeService = badgeService;
         _logger = logger;
     }
 
     [HttpGet]
     [AllowAnonymous]
-    public ActionResult<object> GetAllAsync()
+    public async Task<ActionResult<object>> GetAllAsync(CancellationToken cancellationToken = default)
     {
         try
         {
-            // TODO: Implement when BadgeService is created
-            var badges = new[]
-            {
-                new { id = Guid.NewGuid(), name = "First Course", description = "Completed your first course" },
-                new { id = Guid.NewGuid(), name = "Course Master", description = "Completed 5 courses" },
-                new { id = Guid.NewGuid(), name = "Community Helper", description = "Answered 10 questions" },
-                new { id = Guid.NewGuid(), name = "Instructor Pro", description = "Created 3 courses" }
-            };
-
+            var badges = await _badgeService.GetAllBadgeDefinitionsAsync(cancellationToken);
             return Ok(badges);
         }
         catch (Exception ex)
@@ -41,22 +36,11 @@ public class BadgeController : ControllerBase
 
     [HttpGet("user/{userId:guid}")]
     [AllowAnonymous]
-    public ActionResult<object> GetUserBadgesAsync(Guid userId)
+    public async Task<ActionResult<object>> GetUserBadgesAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         try
         {
-            // TODO: Implement when BadgeService is created
-            var userBadges = new[]
-            {
-                new
-                {
-                    id = Guid.NewGuid(),
-                    name = "First Course",
-                    description = "Completed your first course",
-                    earnedDate = DateTime.UtcNow.AddDays(-30)
-                }
-            };
-
+            var userBadges = await _badgeService.GetUserBadgesAsync(userId, cancellationToken);
             return Ok(userBadges);
         }
         catch (Exception ex)

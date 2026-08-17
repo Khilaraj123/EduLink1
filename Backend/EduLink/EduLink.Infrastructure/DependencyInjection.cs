@@ -2,6 +2,7 @@ using EduLink.Application.Interfaces.External;
 using EduLink.Application.Interfaces.External.Authentication;
 using EduLink.Application.Interfaces.Services;
 using EduLink.Application.Interfaces.Services.Assignment;
+using EduLink.Application.Interfaces.Services.Certificate;
 using EduLink.Application.Interfaces.Services.Community;
 using EduLink.Application.Interfaces.Services.Course;
 using EduLink.Application.Interfaces.Services.Notifications;
@@ -53,6 +54,7 @@ namespace EduLink.Infrastructure
 
             services.AddScoped<ICertificateService, CertificateService>();
             services.AddScoped<IPdfCertificateService, PdfCertificateService>();
+            services.AddScoped<IBadgeService, BadgeService>();
 
 
             services.AddScoped<IClassroomService, ClassroomService>();

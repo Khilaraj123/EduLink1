@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.User;
+using EduLink.Application.DTOs.User;
 using EduLink.Application.Interfaces.Services.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -172,17 +172,15 @@ public class UsersController : ControllerBase
             if (pageSize < 1 || pageSize > 100)
                 return BadRequest(new { message = "PageSize must be between 1 and 100" });
 
-            // TODO: Implement pagination in UserService
-            var users = new List<UserDto>();
-            var totalCount = 0;
+            var paginatedUsers = await _userService.GetAllPagedAsync(page, pageSize, cancellationToken);
 
             return Ok(new
             {
-                totalCount,
-                page,
-                pageSize,
-                totalPages = (int)Math.Ceiling((double)totalCount / pageSize),
-                users
+                totalCount = paginatedUsers.TotalCount,
+                page = paginatedUsers.PageNumber,
+                pageSize = paginatedUsers.PageSize,
+                totalPages = paginatedUsers.TotalPages,
+                users = paginatedUsers.Items
             });
         }
         catch (Exception ex)
@@ -199,8 +197,7 @@ public class UsersController : ControllerBase
     {
         try
         {
-            // TODO: Implement in UserService using UserManager.GetUsersInRoleAsync
-            var instructors = new List<object>();
+            var instructors = await _userService.GetInstructorsAsync(cancellationToken);
 
             return Ok(instructors);
         }

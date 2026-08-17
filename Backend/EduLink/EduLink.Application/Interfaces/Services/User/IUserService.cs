@@ -1,4 +1,5 @@
-﻿using EduLink.Application.DTOs.User;
+using EduLink.Application.Common.Models;
+using EduLink.Application.DTOs.User;
 
 namespace EduLink.Application.Interfaces.Services.User;
 
@@ -44,9 +45,17 @@ public interface IUserService
     Task<PlatformStatisticsDto> GetPlatformStatisticsAsync(
         CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyCollection<UserDto>> SearchAsync(
+    Task<PaginatedList<UserDto>> SearchAsync(
         string query,
         int page = 1,
         int pageSize = 20,
+        CancellationToken cancellationToken = default);
+
+    Task<PaginatedList<UserDto>> GetAllPagedAsync(
+        int page = 1,
+        int pageSize = 20,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<UserDto>> GetInstructorsAsync(
         CancellationToken cancellationToken = default);
 }

@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Identity.Aggregates;
+using EduLink.Domain.Identity.Aggregates;
 
 namespace EduLink.Application.Interfaces.Persistence.Repositories
 {
@@ -14,6 +14,17 @@ namespace EduLink.Application.Interfaces.Persistence.Repositories
 
         Task<bool> ExistsByEmailAsync(
             string email,
+            CancellationToken cancellationToken = default);
+
+        Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetPagedAsync(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default);
+
+        Task<(IReadOnlyCollection<User> Items, int TotalCount)> SearchPagedAsync(
+            string query,
+            int page,
+            int pageSize,
             CancellationToken cancellationToken = default);
     }
 }

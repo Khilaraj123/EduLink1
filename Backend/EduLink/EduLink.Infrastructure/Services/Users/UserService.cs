@@ -1,5 +1,6 @@
 using AutoMapper;
 using EduLink.Application.Common.Exceptions;
+using EduLink.Application.Common.Models;
 using EduLink.Application.DTOs.User;
 using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Persistence.Repositories;
@@ -260,7 +261,7 @@ public sealed class UserService : IUserService
         }
     }
 
-    public async Task<IReadOnlyCollection<UserDto>> SearchAsync(string query, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    public async Task<PaginatedList<UserDto>> SearchAsync(string query, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(query))
             throw new DomainException("Search query is required.");
@@ -270,25 +271,41 @@ public sealed class UserService : IUserService
 
         try
         {
-            var allUsers = await _userRepository.GetAllAsync(cancellationToken);
-
-            var filteredUsers = allUsers
-                .Where(u => u.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                            (u.Email ?? string.Empty).Contains(query, StringComparison.OrdinalIgnoreCase))
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToList();
+            var (items, totalCount) = await _userRepository.SearchPagedAsync(query, page, pageSize, cancellationToken);
+            
+            var userDtos = await MapUsersToDtosWithRoleAsync(items);
 
             _logger.LogInformation("Searched users with query '{Query}', found {Count} results",
-                query, filteredUsers.Count);
+                query, totalCount);
 
-            return _mapper.Map<IReadOnlyCollection<UserDto>>(filteredUsers);
+            return PaginatedList<UserDto>.Create(userDtos, totalCount, page, pageSize);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to search users with query '{Query}'", query);
             throw;
         }
+    }
+
+    public async Task<PaginatedList<UserDto>> GetAllPagedAsync(int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
+    {
+        if (page < 1 || pageSize < 1 || pageSize > 100)
+            throw new DomainException("Invalid pagination parameters.");
+
+        var (items, totalCount) = await _userRepository.GetPagedAsync(page, pageSize, cancellationToken);
+
+        var userDtos = await MapUsersToDtosWithRoleAsync(items);
+
+        return PaginatedList<UserDto>.Create(userDtos, totalCount, page, pageSize);
+    }
+
+    public async Task<IReadOnlyCollection<UserDto>> GetInstructorsAsync(CancellationToken cancellationToken = default)
+    {
+        var instructors = await _userManager.GetUsersInRoleAsync("Instructor");
+        var dtos = _mapper.Map<IReadOnlyCollection<UserDto>>(instructors);
+        
+        // Since they are all instructors, we can just assign the role directly
+        return dtos.Select(d => d with { Role = "Instructor" }).ToList();
     }
 
     // ----------------------
@@ -325,5 +342,15 @@ public sealed class UserService : IUserService
         var userDto = _mapper.Map<UserDto>(user);
         var roles = await _userManager.GetRolesAsync(user);
         return userDto with { Role = roles.FirstOrDefault() ?? "Student" };
+    }
+
+    private async Task<IReadOnlyCollection<UserDto>> MapUsersToDtosWithRoleAsync(IEnumerable<User> users)
+    {
+        var dtos = new List<UserDto>();
+        foreach (var user in users)
+        {
+            dtos.Add(await MapUserToDtoWithRoleAsync(user));
+        }
+        return dtos;
     }
 }

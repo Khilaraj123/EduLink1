@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.User;
+using EduLink.Application.DTOs.User;
 using EduLink.Application.Interfaces.Services.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -112,6 +112,8 @@ public class ProfileController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<object>> SearchAsync(
         string query,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
         try
@@ -119,8 +121,7 @@ public class ProfileController : ControllerBase
             if (string.IsNullOrWhiteSpace(query) || query.Length < 2)
                 return BadRequest(new { message = "Search query must be at least 2 characters" });
 
-            // TODO: Implement search in UserService
-            var results = new object[0];
+            var results = await _userService.SearchAsync(query, page, pageSize, cancellationToken);
 
             return Ok(results);
         }

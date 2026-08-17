@@ -1,4 +1,4 @@
-﻿using EduLink.Application.Interfaces.Persistence.Repositories;
+using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Domain.Identity.Aggregates;
 using EduLink.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -92,6 +92,43 @@ namespace EduLink.Persistence.Repositories
         public void UpdateRange(IEnumerable<User> entities)
         {
             _context.Users.UpdateRange(entities);
+        }
+
+        public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> GetPagedAsync(
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.Users.AsNoTracking();
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
+        }
+
+        public async Task<(IReadOnlyCollection<User> Items, int TotalCount)> SearchPagedAsync(
+            string searchQuery,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.Users.AsNoTracking()
+                .Where(u => u.FullName.Contains(searchQuery) || 
+                           (u.Email != null && u.Email.Contains(searchQuery)));
+
+            var totalCount = await query.CountAsync(cancellationToken);
+
+            var items = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            return (items, totalCount);
         }
     }
 }

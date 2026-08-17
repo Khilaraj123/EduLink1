@@ -1,8 +1,10 @@
-﻿using EduLink.Application.Interfaces.Services.Notifications;
+using EduLink.Application.Interfaces.Services.Notifications;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EduLink.API.Controllers.Notifications
 {
+    [Authorize(Roles = "Admin")]
     [Route("api/notifications")]
     [ApiController]
     public class NotificationsController : ControllerBase

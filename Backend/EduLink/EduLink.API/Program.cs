@@ -112,6 +112,10 @@ try
 
     // Map SignalR hubs
     app.MapHub<NotificationHub>("/hubs/notifications");
+    app.MapHub<ChatHub>("/hubs/chat");
+    app.MapHub<ClassroomHub>("/hubs/classroom");
+    app.MapHub<LiveSessionHub>("/hubs/live-session");
+    app.MapHub<PresenceHub>("/hubs/presence");
 
     // Configure Hangfire Dashboard
     app.UseHangfireDashboard("/hangfire", new DashboardOptions

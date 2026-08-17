@@ -31,6 +31,8 @@ app.get("/health", (_, res) => {
 // HTTP Server
 const httpServer = http.createServer(app);
 
+import { registerSocketHandlers } from "./sockets/connection.js";
+
 // Socket.IO
 export const io = new Server(httpServer, {
     cors: {
@@ -38,6 +40,9 @@ export const io = new Server(httpServer, {
         methods: ["GET", "POST"]
     }
 });
+
+// Register Socket Handlers
+registerSocketHandlers(io);
 
 const PORT = Number(process.env.PORT) || 5000;
 

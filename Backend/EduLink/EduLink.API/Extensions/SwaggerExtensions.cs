@@ -1,5 +1,6 @@
 using Microsoft.OpenApi;
 using System.Reflection;
+using Swashbuckle.AspNetCore;
 
 namespace EduLink.API.Extensions;
 

@@ -8,6 +8,7 @@ using EduLink.Application.Interfaces.Services.User;
 using EduLink.Domain.Common;
 using EduLink.Domain.Learning.Aggregates;
 using EduLink.Domain.SharedKernel.ValueObjects;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Courses;
 
@@ -17,17 +18,20 @@ public sealed class CourseService : ICourseService
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ILogger<CourseService> _logger;
 
     public CourseService(
         ICourseRepository courseRepository,
         ICurrentUserService currentUserService,
         IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<CourseService> logger)
     {
         _courseRepository = courseRepository;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyCollection<CourseDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -93,7 +97,12 @@ public sealed class CourseService : ICourseService
         // Check if slug already exists
         var existingCourse = await _courseRepository.GetBySlugAsync(slug, cancellationToken);
         if (existingCourse is not null)
+        {
+            _logger.LogWarning(
+                "Course creation failed for instructor {InstructorId}: slug '{Slug}' already exists",
+                instructorId, slug);
             throw new DomainException($"A course with slug '{slug}' already exists.");
+        }
 
         var price = new Money(request.Price, string.IsNullOrWhiteSpace(request.Currency) ? "USD" : request.Currency);
 
@@ -110,6 +119,10 @@ public sealed class CourseService : ICourseService
 
         await _courseRepository.AddAsync(course, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Course '{Title}' created with ID {CourseId} (slug: '{Slug}') by instructor {InstructorId}",
+            course.Title, course.Id, course.Slug, instructorId);
 
         return _mapper.Map<CourseDto>(course);
     }
@@ -137,6 +150,9 @@ public sealed class CourseService : ICourseService
         _courseRepository.Update(course);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Course {CourseId} updated by user {UserId}",
+            courseId, _currentUserService.GetUserId());
+
         return _mapper.Map<CourseDto>(course);
     }
 
@@ -152,6 +168,9 @@ public sealed class CourseService : ICourseService
 
         _courseRepository.Update(course);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Course {CourseId} published by user {UserId}",
+            courseId, _currentUserService.GetUserId());
     }
 
     public async Task ArchiveAsync(
@@ -166,6 +185,9 @@ public sealed class CourseService : ICourseService
 
         _courseRepository.Update(course);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Course {CourseId} archived by user {UserId}",
+            courseId, _currentUserService.GetUserId());
     }
 
     public async Task DeleteAsync(
@@ -181,6 +203,9 @@ public sealed class CourseService : ICourseService
 
         _courseRepository.Update(course);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Course {CourseId} soft-deleted by user {UserId}",
+            courseId, _currentUserService.GetUserId());
     }
 
     // ----------------------
@@ -197,10 +222,18 @@ public sealed class CourseService : ICourseService
 
     private void AssertInstructorOwnsCourse(Course course)
     {
+        if (_currentUserService.IsInRole("Admin"))
+            return;
+
         var currentUserId = _currentUserService.GetUserId();
 
         if (course.InstructorId != currentUserId)
+        {
+            _logger.LogWarning(
+                "Unauthorized modification attempt on course {CourseId} by user {UserId} (owner: {OwnerId})",
+                course.Id, currentUserId, course.InstructorId);
             throw new DomainException("You do not have permission to modify this course.");
+        }
     }
 
     private static string GenerateSlug(string title)

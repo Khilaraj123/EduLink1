@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.Common.Exceptions;
 using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Persistence;
@@ -6,6 +6,7 @@ using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Course;
 using EduLink.Application.Interfaces.Services.User;
 using EduLink.Domain.Common;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Courses;
 
@@ -15,17 +16,20 @@ public sealed class ReviewService : IReviewService
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ILogger<ReviewService> _logger;
 
     public ReviewService(
         ICourseRepository courseRepository,
         ICurrentUserService currentUserService,
         IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<ReviewService> logger)
     {
         _courseRepository = courseRepository;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<ReviewDto> GetByIdAsync(
@@ -65,6 +69,9 @@ public sealed class ReviewService : IReviewService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Review {ReviewId} (rating {Rating}) created for course {CourseId} by user {UserId}",
+            review.Id, review.Rating, request.CourseId, userId);
+
         return _mapper.Map<ReviewDto>(review);
     }
 
@@ -85,6 +92,9 @@ public sealed class ReviewService : IReviewService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Review {ReviewId} (rating {Rating}) in course {CourseId} updated by user {UserId}",
+            reviewId, request.Rating, course.Id, _currentUserService.GetUserId());
+
         return _mapper.Map<ReviewDto>(review);
     }
 
@@ -102,6 +112,9 @@ public sealed class ReviewService : IReviewService
 
         course.RemoveReview(reviewId);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Review {ReviewId} in course {CourseId} deleted by user {UserId}",
+            reviewId, course.Id, _currentUserService.GetUserId());
     }
 
     // ----------------------
@@ -129,6 +142,11 @@ public sealed class ReviewService : IReviewService
         var currentUserId = _currentUserService.GetUserId();
 
         if (review.UserId != currentUserId)
+        {
+            _logger.LogWarning(
+                "Unauthorized modification attempt on review {ReviewId} by user {UserId} (owner: {OwnerId})",
+                review.Id, currentUserId, review.UserId);
             throw new DomainException("You can only modify your own review.");
+        }
     }
 }

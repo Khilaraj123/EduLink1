@@ -1,10 +1,11 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.Common.Exceptions;
 using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Course;
 using EduLink.Domain.Learning.Aggregates;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Courses;
 
@@ -13,15 +14,18 @@ public sealed class CurriculumService : ICurriculumService
     private readonly ICourseRepository _courseRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ILogger<CurriculumService> _logger;
 
     public CurriculumService(
         ICourseRepository courseRepository,
         IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<CurriculumService> logger)
     {
         _courseRepository = courseRepository;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _logger = logger;
     }
 
     public async Task<SectionDto> AddSectionAsync(
@@ -42,6 +46,9 @@ public sealed class CurriculumService : ICurriculumService
         _courseRepository.MarkSectionAsAdded(section);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Section '{Title}' added with ID {SectionId} to course {CourseId}",
+            section.Title, section.Id, courseId);
 
         return _mapper.Map<SectionDto>(section);
     }
@@ -73,6 +80,9 @@ public sealed class CurriculumService : ICurriculumService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Lesson '{Title}' ({Type}) added with ID {LessonId} to section {SectionId} (course {CourseId})",
+            lesson.Title, lesson.Type, lesson.Id, sectionId, course.Id);
+
         return _mapper.Map<LessonDto>(lesson);
     }
 
@@ -94,6 +104,9 @@ public sealed class CurriculumService : ICurriculumService
         section.Reorder(request.OrderIndex);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Section {SectionId} in course {CourseId} updated",
+            sectionId, course.Id);
 
         return _mapper.Map<SectionDto>(section);
     }
@@ -120,6 +133,9 @@ public sealed class CurriculumService : ICurriculumService
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Lesson {LessonId} in course {CourseId} updated",
+            lessonId, course.Id);
+
         return _mapper.Map<LessonDto>(lesson);
     }
 
@@ -135,6 +151,9 @@ public sealed class CurriculumService : ICurriculumService
         course.RemoveSection(sectionId);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Section {SectionId} deleted from course {CourseId}",
+            sectionId, course.Id);
     }
 
     public async Task DeleteLessonAsync(
@@ -152,6 +171,9 @@ public sealed class CurriculumService : ICurriculumService
         section.RemoveLesson(lessonId);
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Lesson {LessonId} deleted from section {SectionId} (course {CourseId})",
+            lessonId, section.Id, course.Id);
     }
 
     public async Task<IReadOnlyCollection<SectionDto>> GetSectionsAsync(

@@ -49,7 +49,7 @@ namespace EduLink.API.Controllers.Courses
         }
 
         [HttpPost]
-        [Authorize]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Create(
             [FromBody] CreateCourseDto dto,
             CancellationToken cancellationToken)
@@ -63,7 +63,7 @@ namespace EduLink.API.Controllers.Courses
         }
 
         [HttpPut("{id:guid}")]
-        [Authorize]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Update(
             Guid id,
             [FromBody] UpdateCourseDto dto,
@@ -78,7 +78,7 @@ namespace EduLink.API.Controllers.Courses
         }
 
         [HttpDelete("{id:guid}")]
-        [Authorize]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Delete(
             Guid id,
             CancellationToken cancellationToken)
@@ -94,7 +94,8 @@ namespace EduLink.API.Controllers.Courses
         [Authorize]
         public async Task<IActionResult> Enroll(
             Guid courseId,
-            CancellationToken cancellationToken)
+            [FromQuery] Guid? paymentId = null,
+            CancellationToken cancellationToken = default)
         {
             try
             {
@@ -103,7 +104,7 @@ namespace EduLink.API.Controllers.Courses
                 {
                     CourseId = courseId,
                     StudentId = studentId,
-                    PaymentId = Guid.Empty
+                    PaymentId = paymentId ?? Guid.Empty
                 };
                 var enrollment = await _enrollmentService.EnrollAsync(dto, cancellationToken);
                 return Ok(enrollment);

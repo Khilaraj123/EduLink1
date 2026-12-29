@@ -20,18 +20,34 @@ namespace EduLink.API.Middleware
                 ipAddress,
                 _ => new ClientRequestInfo());
 
+            bool isRateLimited;
+            var now = DateTime.UtcNow;
+
             lock (client)
             {
-                if (DateTime.UtcNow - client.WindowStart > WINDOW)
+                if (now - client.WindowStart > WINDOW)
                 {
                     client.RequestCount = 0;
-                    client.WindowStart = DateTime.UtcNow;
+                    client.WindowStart = now;
                 }
 
                 client.RequestCount++;
+                isRateLimited = client.RequestCount > REQUEST_LIMIT;
             }
 
-            if (client.RequestCount > REQUEST_LIMIT)
+            // Periodically prune expired client entries to prevent unbounded memory growth
+            if (Requests.Count > 1000)
+            {
+                foreach (var entry in Requests)
+                {
+                    if (now - entry.Value.WindowStart > WINDOW * 2)
+                    {
+                        Requests.TryRemove(entry.Key, out _);
+                    }
+                }
+            }
+
+            if (isRateLimited)
             {
                 context.Response.StatusCode =
                     (int)HttpStatusCode.TooManyRequests;

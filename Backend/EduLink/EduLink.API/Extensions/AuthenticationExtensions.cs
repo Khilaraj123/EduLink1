@@ -1,4 +1,4 @@
-﻿using EduLink.API.Configurations;
+using EduLink.API.Configurations;
 using EduLink.Domain.Identity.Aggregates;
 using EduLink.Persistence.Context;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -25,8 +25,12 @@ namespace EduLink.API.Extensions
                 .AddEntityFrameworkStores<ApplicationDbContext>()
                 .AddDefaultTokenProviders();
 
-            services.AddAuthentication(
-                    JwtBearerDefaults.AuthenticationScheme)
+            services.AddAuthentication(options =>
+                {
+                    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+                    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+                })
                 .AddJwtBearer(options =>
                 {
                     options.TokenValidationParameters =

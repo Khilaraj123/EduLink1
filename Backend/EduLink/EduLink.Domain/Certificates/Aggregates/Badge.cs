@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 using EduLink.Domain.SharedKernel.Enums;
 
 namespace EduLink.Domain.Certificates.Aggregates
@@ -18,7 +18,7 @@ namespace EduLink.Domain.Certificates.Aggregates
             string label,
             Guid? courseId = null)
         {
-            if(type == default(BadgeType))
+            if (!Enum.IsDefined(type))
                 throw new DomainException("Badge type is required.");
 
             if(string.IsNullOrWhiteSpace(label))

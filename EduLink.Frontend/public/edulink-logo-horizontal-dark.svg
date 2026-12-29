@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 320 72"
+     width="320"
+     height="72"
+     version="1.1"
+     id="edulink-logo-horizontal-dark"
+     role="img"
+     aria-labelledby="edulink-horiz-dark-title edulink-horiz-dark-desc">
+  <title id="edulink-horiz-dark-title">EduLink Horizontal Logo (Dark Theme)</title>
+  <desc id="edulink-horiz-dark-desc">Inverted horizontal EduLink logo optimized for dark surfaces.</desc>
+  <defs id="defs-edulink-horiz-dark">
+    <linearGradient id="grad-horiz-dark-primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#64B5F6" />
+      <stop offset="100%" stop-color="#1E88E5" />
+    </linearGradient>
+    <linearGradient id="grad-horiz-dark-secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#DBEAFE" />
+    </linearGradient>
+  </defs>
+  <g id="layer-horiz-dark-mark" transform="translate(8 8) scale(0.875)">
+    <g id="edulink-horiz-dark-symbol" transform="rotate(-45 32 32)">
+    <path id="edulink-horiz-dark-link-primary" d="M 32.3 18.4 L 16.5 18.4 A 13.6 13.6 0 0 0 16.5 45.6 L 28.7 45.6 A 3.2 3.2 0 0 0 28.7 39.2 L 16.5 39.2 A 7.2 7.2 0 0 1 16.5 24.8 L 32.3 24.8 A 3.2 3.2 0 0 0 32.3 18.4 Z" fill="url(#grad-horiz-dark-primary)" />
+    <path id="edulink-horiz-dark-link-secondary" d="M 31.7 45.6 L 47.5 45.6 A 13.6 13.6 0 0 0 47.5 18.4 L 35.3 18.4 A 3.2 3.2 0 0 0 35.3 24.8 L 47.5 24.8 A 7.2 7.2 0 0 1 47.5 39.2 L 31.7 39.2 A 3.2 3.2 0 0 0 31.7 45.6 Z" fill="url(#grad-horiz-dark-secondary)" />
+    <rect id="edulink-horiz-dark-bridge" x="26.5" y="29" width="11" height="6" rx="3" fill="#F79D00" />
+  </g>
+  </g>
+  <g id="layer-horiz-dark-wordmark">
+    <text id="text-horiz-dark-wordmark" x="78" y="49" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-1.2" fill="#FFFFFF">Edu<tspan fill="#64B5F6">Link</tspan></text>
+  </g>
+</svg>

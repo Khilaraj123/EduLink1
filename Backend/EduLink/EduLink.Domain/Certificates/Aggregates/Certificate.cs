@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 
 namespace EduLink.Domain.Certificates.Aggregates
 {
@@ -6,17 +6,21 @@ namespace EduLink.Domain.Certificates.Aggregates
     {
         private Certificate() { }
         public Certificate(
-            Guid userId, 
-            Guid courseId, 
-            string verificationCode, 
+            Guid userId,
+            Guid courseId,
+            string verificationCode,
             string pdfUrl,
-            DateTime createdAt)
+            DateTime createdAt,
+            Guid? id = null)
         {
             if(string.IsNullOrWhiteSpace(verificationCode))
                 throw new DomainException("Verification code is required.");
             
             if(string.IsNullOrWhiteSpace(pdfUrl))
                 throw new DomainException("PDF URL is required.");
+
+            if (id.HasValue && id.Value != Guid.Empty)
+                Id = id.Value;
 
             UserId = userId;
             CourseId = courseId;

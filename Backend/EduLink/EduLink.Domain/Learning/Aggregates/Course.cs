@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 using EduLink.Domain.Learning.Events;
 using EduLink.Domain.SharedKernel.Enums;
 using EduLink.Domain.SharedKernel.ValueObjects;
@@ -50,7 +50,7 @@ public class Course : SoftDeleteEntity
         Level = level;
         Language = language;
         ThumbnailUrl = thumbnailUrl;
-        Status = CourseStatus.Draft;
+        Status = isPublished ? CourseStatus.Published : CourseStatus.Draft;
         IsPublished = isPublished;
 
         AddDomainEvent(new CourseCreatedEvent(Id, InstructorId, Title));
@@ -122,6 +122,7 @@ public class Course : SoftDeleteEntity
             throw new DomainException("Course must have at least one lesson before publishing.");
 
         Status = CourseStatus.Published;
+        IsPublished = true;
 
         AddDomainEvent(new CoursePublishedEvent(Id, InstructorId, Title));
     }
@@ -132,6 +133,7 @@ public class Course : SoftDeleteEntity
             throw new DomainException("Course is already archived.");
 
         Status = CourseStatus.Archived;
+        IsPublished = false;
 
         AddDomainEvent(new CourseArchivedEvent(Id, InstructorId, Title));
     }

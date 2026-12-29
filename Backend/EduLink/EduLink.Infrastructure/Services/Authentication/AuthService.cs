@@ -1,4 +1,6 @@
+using System.Net;
 using EduLink.Application.DTOs.Auth;
+using EduLink.Application.Interfaces.External;
 using EduLink.Application.Interfaces.External.Authentication;
 using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Persistence.Repositories;
@@ -18,6 +20,7 @@ public sealed class AuthService : IAuthService
     private readonly SignInManager<User> _signInManager;
     private readonly IJwtService _jwtService;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly IEmailQueue _emailQueue;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -27,6 +30,7 @@ public sealed class AuthService : IAuthService
         SignInManager<User> signInManager,
         IJwtService jwtService,
         IUnitOfWork unitOfWork,
+        IEmailQueue emailQueue,
         ILogger<AuthService> logger)
     {
         _userManager = userManager;
@@ -35,6 +39,7 @@ public sealed class AuthService : IAuthService
         _signInManager = signInManager;
         _jwtService = jwtService;
         _unitOfWork = unitOfWork;
+        _emailQueue = emailQueue;
         _logger = logger;
     }
 
@@ -46,6 +51,12 @@ public sealed class AuthService : IAuthService
 
         if (existingUser is not null)
             throw new DomainException("A user with this email already exists.");
+
+        var allowedRoles = new[] { "Student", "Instructor" };
+        if (!allowedRoles.Contains(request.Role, StringComparer.OrdinalIgnoreCase))
+            throw new DomainException("Invalid role specified. Allowed roles are Student or Instructor.");
+
+        var normalizedRole = allowedRoles.First(r => string.Equals(r, request.Role, StringComparison.OrdinalIgnoreCase));
 
         await _unitOfWork.BeginTransactionAsync(cancellationToken);
 
@@ -65,7 +76,12 @@ public sealed class AuthService : IAuthService
             }
 
             // Assign selected role
-            await _userManager.AddToRoleAsync(user, request.Role);
+            var roleResult = await _userManager.AddToRoleAsync(user, normalizedRole);
+            if (!roleResult.Succeeded)
+            {
+                var errors = string.Join(", ", roleResult.Errors.Select(e => e.Description));
+                throw new DomainException($"Failed to assign role: {errors}");
+            }
 
             var tokenResponse = await _tokenService.GenerateTokensAsync(user, cancellationToken);
 
@@ -77,7 +93,7 @@ public sealed class AuthService : IAuthService
                 FullName = user.FullName,
                 Email = user.Email!,
                 IsVerified = user.IsVerified,
-                Role = request.Role,
+                Role = normalizedRole,
                 AccessToken = tokenResponse.AccessToken,
                 RefreshToken = tokenResponse.RefreshToken,
                 ExpiresAt = tokenResponse.ExpiresAt
@@ -161,8 +177,16 @@ public sealed class AuthService : IAuthService
             return; // Don't leak that the email doesn't exist
 
         var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var encodedEmail = WebUtility.HtmlEncode(email);
+        var encodedToken = WebUtility.UrlEncode(resetToken);
 
-        _logger.LogInformation("Password reset token for {Email}: {Token}", email, resetToken);
+        _emailQueue.QueueEmail(
+            email,
+            "EduLink Password Reset Request",
+            $"<p>Hello {encodedEmail},</p><p>Use the following token to reset your password:</p><p><code>{WebUtility.HtmlEncode(resetToken)}</code></p><p>Query token: <code>{encodedToken}</code></p>",
+            isHtml: true);
+
+        _logger.LogInformation("Password reset email queued for {Email}", email);
     }
 
     public async Task ResetPasswordAsync(

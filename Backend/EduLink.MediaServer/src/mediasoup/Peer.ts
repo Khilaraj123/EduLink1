@@ -1,12 +1,13 @@
-import { Consumer, Producer, WebRtcTransport } from "mediasoup/node/lib/types";
+import { types as mediasoupTypes } from "mediasoup";
 
 export class Peer {
     public id: string;
     public userId: string;
     public socketId: string;
-    public transports: Map<string, WebRtcTransport>;
-    public consumers: Map<string, Consumer>;
-    public producers: Map<string, Producer>;
+    public transports: Map<string, mediasoupTypes.WebRtcTransport>;
+    public consumers: Map<string, mediasoupTypes.Consumer>;
+    public producers: Map<string, mediasoupTypes.Producer>;
+    public connectedTransports: Set<string>;
 
     constructor(id: string, userId: string, socketId: string) {
         this.id = id;
@@ -15,38 +16,38 @@ export class Peer {
         this.transports = new Map();
         this.consumers = new Map();
         this.producers = new Map();
+        this.connectedTransports = new Set();
     }
 
-    public addTransport(transport: WebRtcTransport) {
+    public addTransport(transport: mediasoupTypes.WebRtcTransport) {
         this.transports.set(transport.id, transport);
     }
 
-    public getTransport(id: string): WebRtcTransport | undefined {
+    public getTransport(id: string): mediasoupTypes.WebRtcTransport | undefined {
         return this.transports.get(id);
     }
 
-    public addProducer(producer: Producer) {
+    public addProducer(producer: mediasoupTypes.Producer) {
         this.producers.set(producer.id, producer);
     }
 
-    public getProducer(id: string): Producer | undefined {
+    public getProducer(id: string): mediasoupTypes.Producer | undefined {
         return this.producers.get(id);
     }
 
-    public addConsumer(consumer: Consumer) {
+    public addConsumer(consumer: mediasoupTypes.Consumer) {
         this.consumers.set(consumer.id, consumer);
     }
 
-    public getConsumer(id: string): Consumer | undefined {
+    public getConsumer(id: string): mediasoupTypes.Consumer | undefined {
         return this.consumers.get(id);
     }
 
     public close() {
         this.transports.forEach((transport) => transport.close());
-        this.producers.forEach((producer) => producer.close());
-        this.consumers.forEach((consumer) => consumer.close());
         this.transports.clear();
         this.producers.clear();
         this.consumers.clear();
+        this.connectedTransports.clear();
     }
 }

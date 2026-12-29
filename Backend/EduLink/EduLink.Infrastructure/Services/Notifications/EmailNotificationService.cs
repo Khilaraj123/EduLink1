@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using EduLink.Application.Interfaces.External;
@@ -33,15 +34,18 @@ namespace EduLink.Infrastructure.Services.Notifications
         public Task SendTemplateAsync(string to, string templateName, object model, CancellationToken cancellationToken = default)
         {
             // Simple fallback template rendering
+            var safeTemplateName = WebUtility.HtmlEncode(templateName);
             string subject = $"EduLink Notification: {templateName}";
-            string body = $"<h3>EduLink Notification</h3><p>Template: {templateName}</p>";
+            string body = $"<h3>EduLink Notification</h3><p>Template: {safeTemplateName}</p>";
             
             if (model != null)
             {
                 body += "<p>Details:</p><ul>";
                 foreach (var prop in model.GetType().GetProperties())
                 {
-                    body += $"<li><strong>{prop.Name}:</strong> {prop.GetValue(model)}</li>";
+                    var safeName = WebUtility.HtmlEncode(prop.Name);
+                    var safeValue = WebUtility.HtmlEncode(prop.GetValue(model)?.ToString() ?? string.Empty);
+                    body += $"<li><strong>{safeName}:</strong> {safeValue}</li>";
                 }
                 body += "</ul>";
             }

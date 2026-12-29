@@ -24,13 +24,16 @@ public class AdminUsersController : ControllerBase
     {
         try
         {
+            page = Math.Max(1, page);
+            pageSize = Math.Clamp(pageSize, 1, 100);
+
             if (!string.IsNullOrWhiteSpace(search))
             {
                 var users = await _userService.SearchAsync(search, page, pageSize, cancellationToken);
                 return Ok(new { items = users.Items, totalCount = users.TotalCount, page, pageSize });
             }
 
-            var allUsers = await _userService.SearchAsync("", 1, 1000, cancellationToken);
+            var allUsers = await _userService.GetAllPagedAsync(page, pageSize, cancellationToken);
             return Ok(new { items = allUsers.Items, totalCount = allUsers.TotalCount, page, pageSize });
         }
         catch (Exception ex)

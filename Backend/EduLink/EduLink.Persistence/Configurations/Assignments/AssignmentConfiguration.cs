@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Assessments.Aggregates;
+using EduLink.Domain.Assessments.Aggregates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -29,8 +29,19 @@ namespace EduLink.Persistence.Configurations.Assignments
             builder.Property(x => x.AllowLate)
                 .HasDefaultValue(false);
 
+            builder.Property(x => x.AllowResubmission)
+                .HasDefaultValue(false);
+
+            builder.Property(x => x.MaxAttempts)
+                .HasDefaultValue(1);
+
             builder.HasMany(x => x.Submissions)
                 .WithOne(x => x.Assignment)
+                .HasForeignKey(x => x.AssignmentId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.HasMany(x => x.RubricCriteria)
+                .WithOne()
                 .HasForeignKey(x => x.AssignmentId)
                 .OnDelete(DeleteBehavior.Cascade);
         }

@@ -104,6 +104,8 @@ namespace EduLink.Persistence.Repositories
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
+                .OrderByDescending(u => u.CreatedAt)
+                .ThenBy(u => u.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);
@@ -124,6 +126,8 @@ namespace EduLink.Persistence.Repositories
             var totalCount = await query.CountAsync(cancellationToken);
 
             var items = await query
+                .OrderByDescending(u => u.CreatedAt)
+                .ThenBy(u => u.Id)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync(cancellationToken);

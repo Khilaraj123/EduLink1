@@ -1,5 +1,6 @@
-﻿using EduLink.Application.Interfaces.External.Authentication;
+using EduLink.Application.Interfaces.External.Authentication;
 using EduLink.Infrastructure.Settings;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -11,10 +12,12 @@ namespace EduLink.Infrastructure.Services.Authentication
     public class JwtService : IJwtService
     {
         private readonly JwtSettings _settings;
+        private readonly ILogger<JwtService> _logger;
 
-        public JwtService(IOptions<JwtSettings> settings)
+        public JwtService(IOptions<JwtSettings> settings, ILogger<JwtService> logger)
         {
             _settings = settings.Value;
+            _logger = logger;
         }
 
         public string GenerateAccessToken(Guid userId, string email, IReadOnlyCollection<string> roles, IReadOnlyCollection<Claim>? additionalClaims = null)
@@ -40,6 +43,8 @@ namespace EduLink.Infrastructure.Services.Authentication
                 claims: claims,
                 expires: DateTime.UtcNow.AddMinutes(_settings.AccessTokenExpiryMinutes),
                 signingCredentials: credentials);
+
+            _logger.LogDebug("Access token generated for user {UserId} with {RoleCount} role(s)", userId, roles.Count);
 
             return new JwtSecurityTokenHandler().WriteToken(token);
         }
@@ -77,8 +82,9 @@ namespace EduLink.Infrastructure.Services.Authentication
                 }, out var validatedToken);
                 return principal;
             }
-            catch
+            catch (Exception ex)
             {
+                _logger.LogWarning(ex, "Failed to validate expired access token during principal extraction");
                 return null;
             }
         }

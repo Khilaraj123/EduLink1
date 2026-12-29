@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Assessments.Events;
+using EduLink.Domain.Assessments.Events;
 using EduLink.Domain.Common;
 using EduLink.Domain.Files.Aggregates;
 using EduLink.Domain.SharedKernel.Enums;
@@ -9,6 +9,7 @@ namespace EduLink.Domain.Assessments.Aggregates
     {
         private readonly List<Submission> _submissions = new();
         private readonly List<FileAttachment> _attachments = new();
+        private readonly List<RubricCriterion> _rubricCriteria = new();
 
         private Assignment() { }
         public Guid ClassroomId { get; private set; }
@@ -17,10 +18,14 @@ namespace EduLink.Domain.Assessments.Aggregates
         public DateTime DueDate { get; private set; }
         public Decimal MaxScore { get; private set; } = 100;
         public bool AllowLate { get; private set; }
+        public bool AllowResubmission { get; private set; }
+        public int MaxAttempts { get; private set; } = 1;
         public IReadOnlyCollection<Submission> Submissions =>
-        _submissions.AsReadOnly();
+            _submissions.AsReadOnly();
         public IReadOnlyCollection<FileAttachment> Attachments =>
             _attachments.AsReadOnly();
+        public IReadOnlyCollection<RubricCriterion> RubricCriteria =>
+            _rubricCriteria.AsReadOnly();
 
         public Assignment(
             Guid classroomId,
@@ -52,25 +57,63 @@ namespace EduLink.Domain.Assessments.Aggregates
             MarkUpdated();
         }
 
+        public void ConfigureResubmission(bool allowResubmission, int maxAttempts)
+        {
+            if (maxAttempts < 1)
+                throw new DomainException("Max attempts must be at least 1.");
+
+            if (!allowResubmission && maxAttempts > 1)
+                throw new DomainException("Max attempts must be 1 when resubmissions are disabled.");
+
+            AllowResubmission = allowResubmission;
+            MaxAttempts = maxAttempts;
+            MarkUpdated();
+        }
+
+        public RubricCriterion AddRubricCriterion(string title, string? description, decimal maxPoints, int orderIndex)
+        {
+            var criterion = new RubricCriterion(Id, title, description, maxPoints, orderIndex);
+            _rubricCriteria.Add(criterion);
+            MarkUpdated();
+            return criterion;
+        }
+
+        public void RemoveRubricCriterion(Guid criterionId)
+        {
+            var criterion = _rubricCriteria.FirstOrDefault(c => c.Id == criterionId)
+                ?? throw new DomainException("Rubric criterion not found.");
+            _rubricCriteria.Remove(criterion);
+            MarkUpdated();
+        }
+
         public Submission Submit(
             Guid studentId,
             SubmissionType type,
-            string content)
+            string content,
+            bool isDraft = false)
         {
-            if (_submissions.Any(x => x.StudentId == studentId))
+            var studentSubmissions = _submissions.Where(x => x.StudentId == studentId && !x.IsDraft).ToList();
+
+            if (!isDraft && studentSubmissions.Count > 0 && !AllowResubmission)
                 throw new DomainException("Student has already submitted this assignment.");
 
-            bool isLate = DateTime.UtcNow > DueDate;
+            if (!isDraft && studentSubmissions.Count >= MaxAttempts)
+                throw new DomainException($"Maximum submission attempts ({MaxAttempts}) reached.");
 
-            if(isLate && !AllowLate)
+            bool isLate = !isDraft && DateTime.UtcNow > DueDate;
+
+            if (isLate && !AllowLate)
                 throw new DomainException("Late submissions are not allowed for this assignment.");
 
-            var submission = Submission.Create(Id, studentId, type, content, isLate);
+            var attemptNumber = studentSubmissions.Count + 1;
+            var submission = Submission.Create(Id, studentId, type, content, isLate, attemptNumber, isDraft);
 
             _submissions.Add(submission);
 
-            AddDomainEvent(
-            new AssignmentSubmittedEvent(submission));
+            if (!isDraft)
+            {
+                AddDomainEvent(new AssignmentSubmittedEvent(submission));
+            }
 
             return submission;
         }
@@ -84,7 +127,7 @@ namespace EduLink.Domain.Assessments.Aggregates
             var submission = Submissions.FirstOrDefault(s => s.Id == submissionId)
                 ?? throw new DomainException("Submission not found.");
 
-            submission.Grade(gradedById, score, feedback, MaxScore);
+            submission.Grade(Id, score, feedback, MaxScore);
         }
 
         public void AddAttachment(FileAttachment attachment)

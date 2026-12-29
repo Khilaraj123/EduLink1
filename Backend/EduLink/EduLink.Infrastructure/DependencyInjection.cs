@@ -52,6 +52,8 @@ namespace EduLink.Infrastructure
 
             services.AddScoped<IQuestionService, QuestionService>();
             services.AddScoped<IAnswerService, AnswerService>();
+            services.AddScoped<ICommentService, CommentService>();
+            services.AddScoped<IReputationService, ReputationService>();
 
             services.AddScoped<ICertificateService, CertificateService>();
             services.AddScoped<IPdfCertificateService, PdfCertificateService>();

@@ -69,6 +69,8 @@ public sealed class AdminService : IAdminService
 
     public async Task<PagedResultDto<AuditLogDto>> GetAuditLogsAsync(int page = 1, int pageSize = 20, string? action = null, string? entityType = null, CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var query = _dbContext.AuditLogs.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(action))
@@ -124,6 +126,8 @@ public sealed class AdminService : IAdminService
 
     public async Task<PagedResultDto<ContentFlagDto>> GetContentFlagsAsync(FlagStatusFilter status = FlagStatusFilter.All, int page = 1, int pageSize = 20, CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var query = _dbContext.ContentFlags.AsQueryable();
 
         if (status != FlagStatusFilter.All)
@@ -207,6 +211,8 @@ public sealed class AdminService : IAdminService
 
     public async Task<PagedResultDto<ModerationActionDto>> GetModerationActionsAsync(int page = 1, int pageSize = 20, string? action = null, string? targetType = null, CancellationToken cancellationToken = default)
     {
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 100);
         var query = _dbContext.ModerationActions.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(action))

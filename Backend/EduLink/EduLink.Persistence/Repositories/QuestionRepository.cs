@@ -1,4 +1,4 @@
-﻿using EduLink.Application.Interfaces.Persistence.Repositories;
+using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Domain.Community.Aggregates;
 using EduLink.Persistence.Context;
 using System.Linq.Expressions;
@@ -35,6 +35,7 @@ namespace EduLink.Persistence.Repositories
         {
             return await _context.Questions
                 .AsNoTracking()
+                .Include(q => q.Answers)
                 .ToListAsync(cancellationToken);
         }
 
@@ -53,6 +54,7 @@ namespace EduLink.Persistence.Repositories
         {
             return await _context.Questions
                 .AsNoTracking()
+                .Include(q => q.Answers)
                 .FirstOrDefaultAsync(q => q.Id == id, cancellationToken);
         }
 

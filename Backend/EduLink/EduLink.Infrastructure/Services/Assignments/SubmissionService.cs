@@ -5,6 +5,7 @@ using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Assignment;
 using EduLink.Application.Interfaces.Services.User;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Assignments;
 
@@ -14,13 +15,20 @@ public sealed class SubmissionService : ISubmissionService
     private readonly ICurrentUserService _currentUserService;
     private readonly IMapper _mapper;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<SubmissionService> _logger;
 
-    public SubmissionService(IAssignmentRepository assignmentRepository, ICurrentUserService currentUserService, IMapper mapper, IUnitOfWork unitOfWork)
+    public SubmissionService(
+        IAssignmentRepository assignmentRepository,
+        ICurrentUserService currentUserService,
+        IMapper mapper,
+        IUnitOfWork unitOfWork,
+        ILogger<SubmissionService> logger)
     {
         _assignmentRepository = assignmentRepository;
         _currentUserService = currentUserService;
         _mapper = mapper;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public async Task<SubmissionDto> GetByIdAsync(
@@ -87,6 +95,10 @@ public sealed class SubmissionService : ISubmissionService
         _assignmentRepository.Update(assignment);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Submission {SubmissionId} ({ContentType}) submitted by student {StudentId} for assignment {AssignmentId}",
+            submission.Id, dto.ContentType, studentId, dto.AssignmentId);
+
         return _mapper.Map<SubmissionDto>(submission);
     }
 
@@ -103,6 +115,10 @@ public sealed class SubmissionService : ISubmissionService
 
         _assignmentRepository.Update(assignment);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Submission {SubmissionId} for assignment {AssignmentId} graded {Score}/{MaxScore} by user {GraderId}",
+            submissionId, submission.AssignmentId, dto.Score, assignment.MaxScore, _currentUserService.GetUserId());
 
         return _mapper.Map<SubmissionDto>(submission);
     }

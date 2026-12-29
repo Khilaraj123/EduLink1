@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Community;
+using EduLink.Application.DTOs.Community;
 
 namespace EduLink.Application.Interfaces.Services.Community
 {
@@ -35,6 +35,15 @@ namespace EduLink.Application.Interfaces.Services.Community
             CancellationToken cancellationToken = default);
 
         Task DownVoteAsync(
+            Guid questionId,
+            CancellationToken cancellationToken = default);
+
+        Task<VoteResultDto> VoteAsync(
+            Guid questionId,
+            int value,
+            CancellationToken cancellationToken = default);
+
+        Task<int?> GetUserVoteAsync(
             Guid questionId,
             CancellationToken cancellationToken = default);
     }

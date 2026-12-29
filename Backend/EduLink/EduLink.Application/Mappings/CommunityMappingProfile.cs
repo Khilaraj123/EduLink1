@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.DTOs.Community;
 using EduLink.Domain.Community.Aggregates;
 
@@ -16,7 +16,10 @@ public sealed class CommunityMappingProfile : Profile
 
         CreateMap<Answer, AnswerDto>()
             .ForMember(dest => dest.UpvoteCount, opt => opt.MapFrom(src => src.UpVoteCount))
+            .ForMember(dest => dest.DownvoteCount, opt => opt.MapFrom(src => src.DownVoteCount))
             .ForMember(dest => dest.AuthorId, opt => opt.MapFrom(src => src.AuthorId))
             .ForMember(dest => dest.CreatedAt, opt => opt.MapFrom(src => src.CreatedAt));
+
+        CreateMap<Comment, CommentDto>();
     }
 }

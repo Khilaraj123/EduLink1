@@ -57,7 +57,19 @@ namespace EduLink.Infrastructure.BackgroundJobs
 
                     if (lesson != null)
                     {
-                        var processedUrl = $"{videoUrl}-processed.mp4";
+                        string processedUrl;
+                        if (videoUrl.EndsWith("-processed.mp4", StringComparison.OrdinalIgnoreCase))
+                        {
+                            processedUrl = videoUrl;
+                        }
+                        else if (videoUrl.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase))
+                        {
+                            processedUrl = $"{videoUrl[..^4]}-processed.mp4";
+                        }
+                        else
+                        {
+                            processedUrl = $"{videoUrl}-processed.mp4";
+                        }
                         lesson.UpdateContent(lesson.Content, processedUrl);
                         await unitOfWork.SaveChangesAsync(cancellationToken);
 

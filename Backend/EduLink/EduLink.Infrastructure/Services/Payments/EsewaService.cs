@@ -9,14 +9,18 @@ namespace EduLink.Infrastructure.Services.Payments
         {
             // Simulate Esewa checkout redirect URL with a mock transaction ID
             var mockTransactionId = $"mock_esewa_tx_{Guid.NewGuid()}";
-            var redirectUrl = $"{checkout.SuccessUrl}?transactionId={mockTransactionId}&gateway=esewa";
+            var separator = checkout.SuccessUrl.Contains('?') ? "&" : "?";
+            var redirectUrl = $"{checkout.SuccessUrl}{separator}transactionId={mockTransactionId}&gateway=esewa";
             return Task.FromResult(redirectUrl);
         }
 
         public Task<bool> VerifyPaymentAsync(string transactionId, CancellationToken cancellationToken = default)
         {
+            if (string.IsNullOrWhiteSpace(transactionId))
+                return Task.FromResult(false);
+
             // Auto-verify mock transaction IDs
-            return Task.FromResult(transactionId.StartsWith("mock_esewa_tx_"));
+            return Task.FromResult(transactionId.StartsWith("mock_esewa_tx_", StringComparison.Ordinal));
         }
 
         public Task RefundAsync(string transactionId, decimal amount, CancellationToken cancellationToken = default)

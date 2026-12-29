@@ -32,8 +32,11 @@ namespace EduLink.API.Filters
                 return;
             }
 
-            var userRole = user.FindFirst(ClaimTypes.Role)?.Value;
-            if (string.IsNullOrEmpty(userRole) || !_roles.Contains(userRole))
+            var hasRequiredRole = _roles.Any(role =>
+                user.IsInRole(role) ||
+                user.FindAll(ClaimTypes.Role).Any(c => string.Equals(c.Value, role, StringComparison.OrdinalIgnoreCase)));
+
+            if (!hasRequiredRole)
             {
                 context.Result = new ObjectResult(new { message = "Forbidden: You do not have permission to access this resource" })
                 {

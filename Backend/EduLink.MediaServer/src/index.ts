@@ -14,8 +14,13 @@ import { WorkerManager } from "./mediasoup/WorkerManager.js";
 
 const app = express();
 
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || "http://localhost:5173,http://localhost:3000")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean);
+
 // Middleware
-app.use(cors());
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(helmet());
 app.use(express.json());
 
@@ -36,8 +41,9 @@ import { registerSocketHandlers } from "./sockets/connection.js";
 // Socket.IO
 export const io = new Server(httpServer, {
     cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
+        origin: allowedOrigins,
+        methods: ["GET", "POST"],
+        credentials: true
     }
 });
 
@@ -72,5 +78,22 @@ async function bootstrap() {
         process.exit(1);
     }
 }
+
+import { RouterManager } from "./mediasoup/RouterManager.js";
+
+async function shutdown(signal: string) {
+    console.log(`Received ${signal}. Shutting down EduLink Media Server...`);
+    io.close();
+    RouterManager.closeAll();
+    WorkerManager.closeAll();
+    httpServer.close(() => {
+        console.log("HTTP server closed.");
+        process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+}
+
+process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
 
 bootstrap();

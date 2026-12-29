@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 
 namespace EduLink.Domain.Classrooms.Aggregates;
 
@@ -71,13 +71,26 @@ public class Classroom : SoftDeleteEntity
 
     public LiveSession ScheduleSession(DateTime scheduledAt)
     {
+        return ScheduleSession(scheduledAt, "Live Class Session", null, false);
+    }
+
+    public LiveSession ScheduleSession(
+        DateTime scheduledAt,
+        string title,
+        string? description = null,
+        bool startImmediately = false)
+    {
         if (!IsActive)
             throw new DomainException("Cannot schedule a session in an inactive classroom.");
 
-        if (scheduledAt <= DateTime.UtcNow)
+        if (!startImmediately && scheduledAt <= DateTime.UtcNow)
             throw new DomainException("Session must be scheduled in the future.");
 
-        var session = new LiveSession(Id, scheduledAt);
+        var session = new LiveSession(Id, scheduledAt, title, description, allowImmediate: startImmediately);
+        if (startImmediately)
+        {
+            session.Start();
+        }
         _liveSessions.Add(session);
         return session;
     }

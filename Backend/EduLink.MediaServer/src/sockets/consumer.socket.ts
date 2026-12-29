@@ -1,42 +1,70 @@
 import { Server, Socket } from "socket.io";
+import { types as mediasoupTypes } from "mediasoup";
 import { RouterManager } from "../mediasoup/RouterManager.js";
 
-export function registerConsumerHandlers(io: Server, socket: Socket) {
-    socket.on("consume", async (data, callback) => {
+function safeCallback(callback: unknown, payload: unknown) {
+    if (typeof callback === "function") {
+        (callback as (res: unknown) => void)(payload);
+    }
+}
+
+export function registerConsumerHandlers(_io: Server, socket: Socket) {
+    socket.on("consume", async (data: unknown, callback: unknown) => {
         try {
-            const { transportId, producerId, rtpCapabilities } = data;
-            const { roomId, peerId } = socket.data;
-
-            const room = RouterManager.getRoom(roomId);
-            if (!room) return callback({ error: "Room not found" });
-
-            const peer = room.getPeer(peerId);
-            if (!peer) return callback({ error: "Peer not found" });
-
-            const transport = peer.getTransport(transportId);
-            if (!transport) return callback({ error: "Transport not found" });
-
-            // Check if router can consume
-            if (!room.router.canConsume({ producerId, rtpCapabilities })) {
-                return callback({ error: "Cannot consume this producer" });
+            if (!data || typeof data !== "object") {
+                return safeCallback(callback, { error: "Invalid payload" });
             }
 
-            // Create Consumer
+            const { transportId, producerId, rtpCapabilities } = data as {
+                transportId?: string;
+                producerId?: string;
+                rtpCapabilities?: mediasoupTypes.RtpCapabilities;
+            };
+
+            if (!transportId || !producerId || !rtpCapabilities) {
+                return safeCallback(callback, { error: "transportId, producerId, and rtpCapabilities are required" });
+            }
+
+            const { roomId, peerId } = socket.data;
+            const room = RouterManager.getRoom(roomId);
+            if (!room) return safeCallback(callback, { error: "Room not found" });
+
+            const peer = room.getPeer(peerId);
+            if (!peer) return safeCallback(callback, { error: "Peer not found" });
+
+            const transport = peer.getTransport(transportId);
+            if (!transport) return safeCallback(callback, { error: "Transport not found" });
+
+            if (!room.router.canConsume({ producerId, rtpCapabilities })) {
+                return safeCallback(callback, { error: "Cannot consume this producer" });
+            }
+
             const consumer = await transport.consume({
                 producerId,
                 rtpCapabilities,
-                paused: true // Must be paused initially
+                paused: true
             });
 
-            peer.addConsumer(consumer);
+            // Re-verify peer is still present after async consume
+            const activeRoom = RouterManager.getRoom(roomId);
+            const activePeer = activeRoom?.getPeer(peerId);
+            if (!activePeer || transport.closed) {
+                consumer.close();
+                return safeCallback(callback, { error: "Peer disconnected while creating consumer" });
+            }
 
-            // Handle consumer closed by producer
+            activePeer.addConsumer(consumer);
+
             consumer.on("producerclose", () => {
                 socket.emit("consumer-closed", { consumerId: consumer.id });
-                peer.consumers.delete(consumer.id);
+                activePeer.consumers.delete(consumer.id);
             });
 
-            callback({
+            consumer.on("transportclose", () => {
+                activePeer.consumers.delete(consumer.id);
+            });
+
+            safeCallback(callback, {
                 params: {
                     id: consumer.id,
                     producerId: consumer.producerId,
@@ -44,48 +72,65 @@ export function registerConsumerHandlers(io: Server, socket: Socket) {
                     rtpParameters: consumer.rtpParameters
                 }
             });
-        } catch (error: any) {
-            callback({ error: error.message });
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Failed to consume";
+            safeCallback(callback, { error: message });
         }
     });
 
-    socket.on("resume-consumer", async (data, callback) => {
+    socket.on("resume-consumer", async (data: unknown, callback: unknown) => {
         try {
-            const { consumerId } = data;
-            const { roomId, peerId } = socket.data;
+            if (!data || typeof data !== "object") {
+                return safeCallback(callback, { error: "Invalid payload" });
+            }
 
+            const { consumerId } = data as { consumerId?: string };
+            if (!consumerId) {
+                return safeCallback(callback, { error: "consumerId is required" });
+            }
+
+            const { roomId, peerId } = socket.data;
             const room = RouterManager.getRoom(roomId);
             const peer = room?.getPeer(peerId);
             const consumer = peer?.getConsumer(consumerId);
 
             if (!consumer) {
-                return callback({ error: "Consumer not found" });
+                return safeCallback(callback, { error: "Consumer not found" });
             }
 
             await consumer.resume();
-            callback({ resumed: true });
-        } catch (error: any) {
-            callback({ error: error.message });
+            safeCallback(callback, { resumed: true });
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Failed to resume consumer";
+            safeCallback(callback, { error: message });
         }
     });
 
-    socket.on("pause-consumer", async (data, callback) => {
+    socket.on("pause-consumer", async (data: unknown, callback: unknown) => {
         try {
-            const { consumerId } = data;
-            const { roomId, peerId } = socket.data;
+            if (!data || typeof data !== "object") {
+                return safeCallback(callback, { error: "Invalid payload" });
+            }
 
+            const { consumerId } = data as { consumerId?: string };
+            if (!consumerId) {
+                return safeCallback(callback, { error: "consumerId is required" });
+            }
+
+            const { roomId, peerId } = socket.data;
             const room = RouterManager.getRoom(roomId);
             const peer = room?.getPeer(peerId);
             const consumer = peer?.getConsumer(consumerId);
 
             if (!consumer) {
-                return callback({ error: "Consumer not found" });
+                return safeCallback(callback, { error: "Consumer not found" });
             }
 
             await consumer.pause();
-            callback({ paused: true });
-        } catch (error: any) {
-            callback({ error: error.message });
+            safeCallback(callback, { paused: true });
+        } catch (error: unknown) {
+            const message = error instanceof Error ? error.message : "Failed to pause consumer";
+            safeCallback(callback, { error: message });
         }
     });
 }

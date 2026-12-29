@@ -9,14 +9,18 @@ namespace EduLink.Infrastructure.Services.Payments
         {
             // Simulate Khalti checkout redirect URL with a mock pidx
             var mockPidx = $"mock_khalti_pidx_{Guid.NewGuid()}";
-            var redirectUrl = $"{checkout.SuccessUrl}?pidx={mockPidx}&gateway=khalti";
+            var separator = checkout.SuccessUrl.Contains('?') ? "&" : "?";
+            var redirectUrl = $"{checkout.SuccessUrl}{separator}pidx={mockPidx}&gateway=khalti";
             return Task.FromResult(redirectUrl);
         }
 
         public Task<bool> VerifyPaymentAsync(string pidx, CancellationToken cancellationToken = default)
         {
+            if (string.IsNullOrWhiteSpace(pidx))
+                return Task.FromResult(false);
+
             // Auto-verify mock pidx
-            return Task.FromResult(pidx.StartsWith("mock_khalti_pidx_"));
+            return Task.FromResult(pidx.StartsWith("mock_khalti_pidx_", StringComparison.Ordinal));
         }
 
         public Task RefundAsync(string pidx, decimal amount, CancellationToken cancellationToken = default)

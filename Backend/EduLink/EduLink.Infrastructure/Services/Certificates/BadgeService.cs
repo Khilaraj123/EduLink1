@@ -4,6 +4,7 @@ using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Certificate;
 using EduLink.Domain.Certificates.Aggregates;
 using EduLink.Domain.SharedKernel.Enums;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Certificates;
 
@@ -11,11 +12,13 @@ public class BadgeService : IBadgeService
 {
     private readonly IBadgeRepository _badgeRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ILogger<BadgeService> _logger;
 
-    public BadgeService(IBadgeRepository badgeRepository, IUnitOfWork unitOfWork)
+    public BadgeService(IBadgeRepository badgeRepository, IUnitOfWork unitOfWork, ILogger<BadgeService> logger)
     {
         _badgeRepository = badgeRepository;
         _unitOfWork = unitOfWork;
+        _logger = logger;
     }
 
     public Task<IReadOnlyCollection<BadgeDefinitionDto>> GetAllBadgeDefinitionsAsync(CancellationToken cancellationToken = default)
@@ -85,6 +88,10 @@ public class BadgeService : IBadgeService
 
         await _badgeRepository.AddAsync(badge, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Badge {BadgeId} ({BadgeType}: '{Label}') awarded to user {UserId} (course {CourseId})",
+            badge.Id, badge.Type, badge.Label, badge.UserId, badge.CourseId);
 
         return new BadgeDto
         {

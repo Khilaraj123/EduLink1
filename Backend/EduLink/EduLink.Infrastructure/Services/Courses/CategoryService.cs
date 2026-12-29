@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.Common.Exceptions;
 using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Persistence;
@@ -63,7 +63,10 @@ public sealed class CategoryService : ICategoryService
             cancellationToken);
 
         if (existingCategory is not null)
+        {
+            _logger.LogWarning("Category creation failed: name '{Name}' already exists", request.Name);
             throw new DomainException($"A category with name '{request.Name}' already exists.");
+        }
 
         var category = new Category(request.Name, request.Description);
 
@@ -89,7 +92,11 @@ public sealed class CategoryService : ICategoryService
             cancellationToken);
 
         if (existingCategory is not null && existingCategory.Id != categoryId)
+        {
+            _logger.LogWarning("Category {CategoryId} update failed: name '{Name}' already exists",
+                categoryId, request.Name);
             throw new DomainException($"A category with name '{request.Name}' already exists.");
+        }
 
         category.UpdateDetails(request.Name, request.Description);
 

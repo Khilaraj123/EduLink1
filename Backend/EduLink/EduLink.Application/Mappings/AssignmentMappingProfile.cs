@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using EduLink.Application.DTOs.Assignment;
 using EduLink.Domain.Assessments.Aggregates;
 
@@ -13,6 +13,7 @@ public sealed class AssignmentMappingProfile : Profile
             .ForMember(dest => dest.Attachments, opt => opt.Ignore()); 
 
         CreateMap<Submission, SubmissionDto>()
-            .ForMember(dest => dest.Attachments, opt => opt.Ignore()); 
+            .ForMember(dest => dest.TextContent, opt => opt.MapFrom(src => src.Content))
+            .ForMember(dest => dest.Attachments, opt => opt.Ignore());
     }
 }

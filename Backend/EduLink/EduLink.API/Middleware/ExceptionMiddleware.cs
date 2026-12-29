@@ -83,6 +83,9 @@ namespace EduLink.API.Middleware
             HttpStatusCode statusCode,
             string message)
         {
+            if (context.Response.HasStarted)
+                return;
+
             context.Response.ContentType = "application/json";
             context.Response.StatusCode = (int)statusCode;
 

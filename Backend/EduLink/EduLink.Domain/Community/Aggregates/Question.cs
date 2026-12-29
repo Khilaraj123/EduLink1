@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 using EduLink.Domain.Files.Aggregates;
 
 namespace EduLink.Domain.Community.Aggregates
@@ -92,6 +92,18 @@ namespace EduLink.Domain.Community.Aggregates
         public void DownVote()
         {
             DownVoteCount++;
+        }
+
+        public void RemoveUpVote()
+        {
+            if (UpVoteCount > 0)
+                UpVoteCount--;
+        }
+
+        public void RemoveDownVote()
+        {
+            if (DownVoteCount > 0)
+                DownVoteCount--;
         }
 
         public void AddAttachment(Guid attachmentId)

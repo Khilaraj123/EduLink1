@@ -1,8 +1,10 @@
 using EduLink.Application.DTOs.Assignment;
+using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Services.Assignment;
 using EduLink.Application.Interfaces.Services.User;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduLink.API.Controllers.Assignments;
 
@@ -14,17 +16,20 @@ public class AssignmentsController : ControllerBase
     private readonly IAssignmentService _assignmentService;
     private readonly ISubmissionService _submissionService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IApplicationDbContext _dbContext;
     private readonly ILogger<AssignmentsController> _logger;
 
     public AssignmentsController(
         IAssignmentService assignmentService,
         ISubmissionService submissionService,
         ICurrentUserService currentUserService,
+        IApplicationDbContext dbContext,
         ILogger<AssignmentsController> logger)
     {
         _assignmentService = assignmentService;
         _submissionService = submissionService;
         _currentUserService = currentUserService;
+        _dbContext = dbContext;
         _logger = logger;
     }
 
@@ -169,5 +174,125 @@ public class AssignmentsController : ControllerBase
             _logger.LogWarning(ex, "Failed to get assignment details {AssignmentId}", assignmentId);
             return NotFound(new { message = ex.Message });
         }
+    }
+
+    [HttpGet("{assignmentId:guid}/rubric")]
+    public async Task<ActionResult<IReadOnlyCollection<RubricCriterionDto>>> GetRubricAsync(
+        Guid assignmentId,
+        CancellationToken cancellationToken = default)
+    {
+        var criteria = await _dbContext.RubricCriteria
+            .AsNoTracking()
+            .Where(c => c.AssignmentId == assignmentId)
+            .OrderBy(c => c.OrderIndex)
+            .Select(c => new RubricCriterionDto
+            {
+                Id = c.Id,
+                AssignmentId = c.AssignmentId,
+                Title = c.Title,
+                Description = c.Description,
+                MaxPoints = c.MaxPoints,
+                OrderIndex = c.OrderIndex
+            })
+            .ToListAsync(cancellationToken);
+
+        return Ok(criteria);
+    }
+
+    [HttpPost("{assignmentId:guid}/rubric")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<ActionResult<RubricCriterionDto>> AddRubricCriterionAsync(
+        Guid assignmentId,
+        [FromBody] CreateRubricCriterionDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var assignment = await _dbContext.Assignments
+            .Include(a => a.RubricCriteria)
+            .FirstOrDefaultAsync(a => a.Id == assignmentId, cancellationToken);
+
+        if (assignment is null)
+            return NotFound(new { message = $"Assignment {assignmentId} not found." });
+
+        var criterion = assignment.AddRubricCriterion(
+            request.Title, request.Description, request.MaxPoints, request.OrderIndex);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(new RubricCriterionDto
+        {
+            Id = criterion.Id,
+            AssignmentId = criterion.AssignmentId,
+            Title = criterion.Title,
+            Description = criterion.Description,
+            MaxPoints = criterion.MaxPoints,
+            OrderIndex = criterion.OrderIndex
+        });
+    }
+
+    [HttpDelete("{assignmentId:guid}/rubric/{criterionId:guid}")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> RemoveRubricCriterionAsync(
+        Guid assignmentId,
+        Guid criterionId,
+        CancellationToken cancellationToken = default)
+    {
+        var assignment = await _dbContext.Assignments
+            .Include(a => a.RubricCriteria)
+            .FirstOrDefaultAsync(a => a.Id == assignmentId, cancellationToken);
+
+        if (assignment is null)
+            return NotFound(new { message = $"Assignment {assignmentId} not found." });
+
+        assignment.RemoveRubricCriterion(criterionId);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return NoContent();
+    }
+
+    [HttpPut("{assignmentId:guid}/resubmission")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> ConfigureResubmissionAsync(
+        Guid assignmentId,
+        [FromBody] ConfigureResubmissionDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var assignment = await _dbContext.Assignments
+            .FirstOrDefaultAsync(a => a.Id == assignmentId, cancellationToken);
+
+        if (assignment is null)
+            return NotFound(new { message = $"Assignment {assignmentId} not found." });
+
+        assignment.ConfigureResubmission(request.AllowResubmission, request.MaxAttempts);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { assignment.AllowResubmission, assignment.MaxAttempts });
+    }
+
+    [HttpPost("{assignmentId:guid}/submissions/{submissionId:guid}/grade-rubric")]
+    [Authorize(Roles = "Instructor,Admin")]
+    public async Task<IActionResult> GradeWithRubricAsync(
+        Guid assignmentId,
+        Guid submissionId,
+        [FromBody] RubricGradeRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        var assignment = await _dbContext.Assignments
+            .Include(a => a.RubricCriteria)
+            .Include(a => a.Submissions)
+            .ThenInclude(s => s.CriterionScores)
+            .FirstOrDefaultAsync(a => a.Id == assignmentId, cancellationToken);
+
+        if (assignment is null)
+            return NotFound(new { message = $"Assignment {assignmentId} not found." });
+
+        var submission = assignment.Submissions.FirstOrDefault(s => s.Id == submissionId);
+        if (submission is null)
+            return NotFound(new { message = $"Submission {submissionId} not found." });
+
+        submission.GradeWithRubric(
+            assignment.RubricCriteria,
+            request.Scores.Select(s => (s.CriterionId, s.Points, s.Comment)).ToList(),
+            request.Feedback);
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return Ok(new { submission.Id, submission.Score, submission.Feedback });
     }
 }

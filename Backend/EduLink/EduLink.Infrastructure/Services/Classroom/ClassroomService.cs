@@ -7,6 +7,7 @@ using EduLink.Application.Interfaces.Services;
 using EduLink.Application.Interfaces.Services.User;
 using EduLink.Domain.Classrooms.Aggregates;
 using EduLink.Domain.Common;
+using Microsoft.Extensions.Logging;
 
 namespace EduLink.Infrastructure.Services.Classroom;
 
@@ -16,17 +17,20 @@ public sealed class ClassroomService : IClassroomService
     private readonly ICurrentUserService _currentUserService;
     private readonly IUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ILogger<ClassroomService> _logger;
 
     public ClassroomService(
         IClassroomRepository classroomRepository,
         ICurrentUserService currentUserService,
         IUnitOfWork unitOfWork,
-        IMapper mapper)
+        IMapper mapper,
+        ILogger<ClassroomService> logger)
     {
         _classroomRepository = classroomRepository;
         _currentUserService = currentUserService;
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _logger = logger;
     }
 
 
@@ -93,6 +97,10 @@ public sealed class ClassroomService : IClassroomService
         await _classroomRepository.AddAsync(classroom, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Classroom '{Name}' created with ID {ClassroomId} (inviteCode: {InviteCode}) by instructor {InstructorId}",
+            classroom.Name, classroom.Id, classroom.InviteCode, instructorId);
+
         return _mapper.Map<ClassroomDto>(classroom);
     }
 
@@ -110,6 +118,9 @@ public sealed class ClassroomService : IClassroomService
         _classroomRepository.Update(classroom);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation("Classroom {ClassroomId} updated by user {UserId}",
+            classroomId, _currentUserService.GetUserId());
+
         return _mapper.Map<ClassroomDto>(classroom);
     }
 
@@ -125,6 +136,9 @@ public sealed class ClassroomService : IClassroomService
 
         _classroomRepository.Update(classroom);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Classroom {ClassroomId} activated by user {UserId}",
+            classroomId, _currentUserService.GetUserId());
     }
 
     public async Task DeactivateAsync(
@@ -139,6 +153,9 @@ public sealed class ClassroomService : IClassroomService
 
         _classroomRepository.Update(classroom);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Classroom {ClassroomId} deactivated by user {UserId}",
+            classroomId, _currentUserService.GetUserId());
     }
 
     public async Task DeleteAsync(
@@ -154,6 +171,9 @@ public sealed class ClassroomService : IClassroomService
 
         _classroomRepository.Update(classroom);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Classroom {ClassroomId} soft-deleted by user {UserId}",
+            classroomId, _currentUserService.GetUserId());
     }
 
     // ----------------------
@@ -173,7 +193,12 @@ public sealed class ClassroomService : IClassroomService
         var currentUserId = _currentUserService.GetUserId();
 
         if (classroom.InstructorId != currentUserId)
+        {
+            _logger.LogWarning(
+                "Unauthorized modification attempt on classroom {ClassroomId} by user {UserId} (owner: {OwnerId})",
+                classroom.Id, currentUserId, classroom.InstructorId);
             throw new DomainException("You do not have permission to modify this classroom.");
+        }
     }
 
     private static string GenerateInviteCode()

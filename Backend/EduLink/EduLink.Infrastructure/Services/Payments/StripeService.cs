@@ -9,14 +9,18 @@ namespace EduLink.Infrastructure.Services.Payments
         {
             // Simulate Stripe checkout redirect URL with a mock session ID
             var mockSessionId = $"mock_stripe_session_{Guid.NewGuid()}";
-            var redirectUrl = $"{checkout.SuccessUrl}?session_id={mockSessionId}&gateway=stripe";
+            var separator = checkout.SuccessUrl.Contains('?') ? "&" : "?";
+            var redirectUrl = $"{checkout.SuccessUrl}{separator}session_id={mockSessionId}&gateway=stripe";
             return Task.FromResult(redirectUrl);
         }
 
         public Task<bool> VerifyPaymentAsync(string sessionId, CancellationToken cancellationToken = default)
         {
+            if (string.IsNullOrWhiteSpace(sessionId))
+                return Task.FromResult(false);
+
             // Auto-verify mock checkout sessions
-            return Task.FromResult(sessionId.StartsWith("mock_stripe_session_"));
+            return Task.FromResult(sessionId.StartsWith("mock_stripe_session_", StringComparison.Ordinal));
         }
 
         public Task CancelSubscriptionAsync(string subscriptionId, CancellationToken cancellationToken = default)

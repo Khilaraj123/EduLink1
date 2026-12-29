@@ -39,6 +39,7 @@ namespace EduLink.API.Controllers.Certificates
         }
 
         [HttpGet("user/my-certificates")]
+        [Authorize]
         public async Task<ActionResult<IReadOnlyCollection<CertificateDto>>> GetMyAsync(CancellationToken cancellationToken = default)
         {
             try
@@ -47,7 +48,12 @@ namespace EduLink.API.Controllers.Certificates
                 var certificates = await _certificateService.GetByUserIdAsync(userId, cancellationToken);
                 return Ok(certificates);
             }
-            catch(Exception ex)
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex, "Unauthorized access attempt to my certificates");
+                return Unauthorized(new { message = ex.Message });
+            }
+            catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to get your certificate");
                 return BadRequest(new { message = ex.Message });
@@ -96,23 +102,39 @@ namespace EduLink.API.Controllers.Certificates
         }
 
         [HttpGet("{certificateId:guid}/download")]
+        [Authorize]
         public async Task<IActionResult> DownloadAsync(Guid certificateId, CancellationToken cancellationToken = default)
         {
             try
             {
                 var certificate = await _certificateService.GetByIdAsync(certificateId, cancellationToken);
+                var currentUserId = _currentUserService.GetUserId();
+
+                if (certificate.UserId != currentUserId && !User.IsInRole("Admin") && !User.IsInRole("Instructor"))
+                    return Forbid();
 
                 if (string.IsNullOrEmpty(certificate.PdfUrl))
                     return BadRequest(new { message = "Certificate PDF not available" });
 
+                var wwwrootPath = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "wwwroot"));
                 var relativePath = certificate.PdfUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
-                var physicalPath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", relativePath);
-                
+                var physicalPath = Path.GetFullPath(Path.Combine(wwwrootPath, relativePath));
+
+                if (!physicalPath.StartsWith(wwwrootPath + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogWarning("Blocked path traversal attempt for certificate {CertificateId}: {PdfUrl}", certificateId, certificate.PdfUrl);
+                    return BadRequest(new { message = "Invalid certificate file path" });
+                }
+
                 if (!System.IO.File.Exists(physicalPath))
                     return NotFound(new { message = "Certificate PDF file not found on disk" });
 
                 var stream = new FileStream(physicalPath, FileMode.Open, FileAccess.Read);
                 return File(stream, "application/pdf", $"certificate-{certificate.VerificationCode}.pdf");
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(new { message = ex.Message });
             }
             catch (Exception ex)
             {

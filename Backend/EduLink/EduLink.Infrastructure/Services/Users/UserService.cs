@@ -118,8 +118,8 @@ public sealed class UserService : IUserService
     {
         var user = await GetUserOrThrowAsync(userId, cancellationToken);
 
-        // Only the user themselves can deactivate their account
-        AssertUserCanModify(userId);
+        // Only admins or the user themselves can deactivate
+        AssertAdminOrSelf(userId);
 
         user.Deactivate();
 

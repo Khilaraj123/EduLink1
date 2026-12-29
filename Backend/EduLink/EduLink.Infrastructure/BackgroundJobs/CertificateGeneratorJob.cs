@@ -1,4 +1,5 @@
 using System;
+using System.Net;
 using System.Threading;
 using System.Threading.Tasks;
 using EduLink.Application.Interfaces.External;
@@ -49,16 +50,21 @@ namespace EduLink.Infrastructure.BackgroundJobs
                 var student = await userRepository.GetByIdAsync(userId, cancellationToken);
                 if (student != null && !string.IsNullOrWhiteSpace(student.Email))
                 {
+                    var safeUserName = WebUtility.HtmlEncode(certificateDto.UserName);
+                    var safeCourseName = WebUtility.HtmlEncode(certificateDto.CourseName);
+                    var safeVerificationCode = WebUtility.HtmlEncode(certificateDto.VerificationCode);
+                    var safePdfUrl = WebUtility.HtmlEncode(certificateDto.PdfUrl);
+
                     var emailSubject = $"Congratulations on completing {certificateDto.CourseName}!";
                     var emailBody = $@"
-                        <h2>Congratulations, {certificateDto.UserName}!</h2>
-                        <p>You have successfully completed the course <strong>{certificateDto.CourseName}</strong>.</p>
+                        <h2>Congratulations, {safeUserName}!</h2>
+                        <p>You have successfully completed the course <strong>{safeCourseName}</strong>.</p>
                         <p>Your certificate of completion has been generated and is ready to download.</p>
                         <ul>
-                            <li><strong>Verification Code:</strong> {certificateDto.VerificationCode}</li>
+                            <li><strong>Verification Code:</strong> {safeVerificationCode}</li>
                             <li><strong>Issued Date:</strong> {certificateDto.IssuedAt:MMMM dd, yyyy}</li>
                         </ul>
-                        <p>You can verify or view your certificate online using verification code, or access the PDF directly: <a href='{certificateDto.PdfUrl}'>Download Certificate PDF</a>.</p>
+                        <p>You can verify or view your certificate online using verification code, or access the PDF directly: <a href='{safePdfUrl}'>Download Certificate PDF</a>.</p>
                         <br/>
                         <p>Best regards,<br/>EduLink Team</p>";
 

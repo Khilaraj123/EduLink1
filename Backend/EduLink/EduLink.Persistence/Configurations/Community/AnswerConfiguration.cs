@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Community.Aggregates;
+using EduLink.Domain.Community.Aggregates;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -26,6 +26,10 @@ namespace EduLink.Persistence.Configurations.Community
                 .HasMaxLength(8000);
 
             builder.Property(a => a.UpVoteCount)
+                .IsRequired()
+                .HasDefaultValue(0);
+
+            builder.Property(a => a.DownVoteCount)
                 .IsRequired()
                 .HasDefaultValue(0);
 

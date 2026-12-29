@@ -1,0 +1,87 @@
+{
+  "asset_id": "edulink-logo-system",
+  "title": "EduLink Brand Logo System",
+  "version": "1.0.0",
+  "schema_version": "1.0.0",
+  "author": "Universal SVG Studio",
+  "dimensions": {
+    "viewbox": "0 0 1200 800",
+    "width": 1200,
+    "height": 800,
+    "aspect_ratio": "3:2"
+  },
+  "color_tokens": [
+    {
+      "name": "edulink_blue",
+      "value": "#1564BF",
+      "role": "Primary brand accent"
+    },
+    {
+      "name": "sky_blue",
+      "value": "#1E88E5",
+      "role": "Primary gradient highlight"
+    },
+    {
+      "name": "deep_anchor",
+      "value": "#0D47A1",
+      "role": "Secondary deep blue anchor"
+    },
+    {
+      "name": "bridge_amber",
+      "value": "#F79D00",
+      "role": "Central connection spark accent"
+    },
+    {
+      "name": "ink_charcoal",
+      "value": "#1A1C1C",
+      "role": "Primary wordmark text on light"
+    },
+    {
+      "name": "slate_muted",
+      "value": "#5D6060",
+      "role": "Taglines and secondary metadata"
+    }
+  ],
+  "export_artifacts": [
+    {
+      "format": "svg",
+      "path": "edulink-mark.svg",
+      "role": "Primary 1:1 symbol mark (64x64)"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-app-icon.svg",
+      "role": "App icon / favicon tile (64x64)"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-logo-horizontal.svg",
+      "role": "Horizontal lockup (light)"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-logo-horizontal-dark.svg",
+      "role": "Horizontal lockup (dark)"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-logo-stacked.svg",
+      "role": "Vertical stacked lockup"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-logo-mono-light.svg",
+      "role": "Monochrome white lockup"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-logo-mono-dark.svg",
+      "role": "Monochrome charcoal lockup"
+    },
+    {
+      "format": "svg",
+      "path": "edulink-brand-sheet.svg",
+      "role": "Complete brand identity sheet"
+    }
+  ]
+}

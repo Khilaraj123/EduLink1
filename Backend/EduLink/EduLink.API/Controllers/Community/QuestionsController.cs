@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Community;
+using EduLink.Application.DTOs.Community;
 using EduLink.Application.Interfaces.Services.Community;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -80,6 +80,43 @@ namespace EduLink.API.Controllers.Community
                 cancellationToken);
 
             return NoContent();
+        }
+
+        [HttpPost("{id:guid}/vote")]
+        public async Task<IActionResult> Vote(
+            Guid id,
+            [FromBody] VoteRequestDto dto,
+            CancellationToken cancellationToken)
+        {
+            var result = await _questionService.VoteAsync(id, dto.Value, cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpPost("{id:guid}/upvote")]
+        public async Task<IActionResult> UpVote(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            var result = await _questionService.VoteAsync(id, 1, cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpPost("{id:guid}/downvote")]
+        public async Task<IActionResult> DownVote(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            var result = await _questionService.VoteAsync(id, -1, cancellationToken);
+            return Ok(result);
+        }
+
+        [HttpGet("{id:guid}/vote")]
+        public async Task<IActionResult> GetUserVote(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            var vote = await _questionService.GetUserVoteAsync(id, cancellationToken);
+            return Ok(new { targetId = id, userVote = vote });
         }
     }
 }

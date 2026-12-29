@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 64 64"
+     width="64"
+     height="64"
+     version="1.1"
+     id="edulink-mark"
+     role="img"
+     aria-labelledby="edulink-mark-title edulink-mark-desc">
+  <title id="edulink-mark-title">EduLink Symbol Mark</title>
+  <desc id="edulink-mark-desc">Minimal interlocking geometric link mark representing connected learning, with a central bridge accent.</desc>
+  <defs id="defs-edulink-mark">
+    <linearGradient id="grad-mark-primary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E88E5" />
+      <stop offset="100%" stop-color="#1564BF" />
+    </linearGradient>
+    <linearGradient id="grad-mark-secondary" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1564BF" />
+      <stop offset="100%" stop-color="#0D47A1" />
+    </linearGradient>
+  </defs>
+  <g id="layer-edulink-mark">
+    <g id="edulink-mark-symbol" transform="rotate(-45 32 32)">
+    <path id="edulink-mark-link-primary" d="M 32.3 18.4 L 16.5 18.4 A 13.6 13.6 0 0 0 16.5 45.6 L 28.7 45.6 A 3.2 3.2 0 0 0 28.7 39.2 L 16.5 39.2 A 7.2 7.2 0 0 1 16.5 24.8 L 32.3 24.8 A 3.2 3.2 0 0 0 32.3 18.4 Z" fill="url(#grad-mark-primary)" />
+    <path id="edulink-mark-link-secondary" d="M 31.7 45.6 L 47.5 45.6 A 13.6 13.6 0 0 0 47.5 18.4 L 35.3 18.4 A 3.2 3.2 0 0 0 35.3 24.8 L 47.5 24.8 A 7.2 7.2 0 0 1 47.5 39.2 L 31.7 39.2 A 3.2 3.2 0 0 0 31.7 45.6 Z" fill="url(#grad-mark-secondary)" />
+    <rect id="edulink-mark-bridge" x="26.5" y="29" width="11" height="6" rx="3" fill="#F79D00" />
+  </g>
+  </g>
+</svg>

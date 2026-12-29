@@ -1,35 +1,74 @@
 import { Server, Socket } from "socket.io";
-import jwt from "jsonwebtoken";
+import jwt, { JwtPayload as StdJwtPayload, VerifyOptions } from "jsonwebtoken";
 import { registerRoomHandlers } from "./room.socket.js";
 import { registerProducerHandlers } from "./producer.socket.js";
 import { registerConsumerHandlers } from "./consumer.socket.js";
-import { Peer } from "../mediasoup/Peer.js";
 import { RouterManager } from "../mediasoup/RouterManager.js";
 
-interface JwtPayload {
-    nameid: string; // userId in .NET Identity
-    email: string;
-    role: string;
+const CLAIM_NAME_ID = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier";
+const CLAIM_EMAIL = "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress";
+const CLAIM_ROLE = "http://schemas.microsoft.com/ws/2008/06/identity/claims/role";
+
+export function cleanupSocketRoom(socket: Socket) {
+    const roomId = socket.data.roomId as string | undefined;
+    const peerId = socket.data.peerId as string | undefined;
+    if (!roomId || !peerId) {
+        return;
+    }
+
+    const room = RouterManager.getRoom(roomId);
+    if (room) {
+        room.removePeer(peerId);
+        socket.to(roomId).emit("peer-disconnected", { peerId });
+
+        if (room.getPeers().length === 0) {
+            RouterManager.removeRoom(roomId);
+        }
+    }
+
+    socket.leave(roomId);
+    socket.data.roomId = undefined;
+    socket.data.peerId = undefined;
 }
 
 export function registerSocketHandlers(io: Server) {
     io.use((socket, next) => {
-        const token = socket.handshake.auth.token;
-        if (!token) {
+        const token = socket.handshake.auth?.token;
+        if (typeof token !== "string" || !token.trim()) {
             return next(new Error("Authentication error: Token missing"));
         }
 
+        const secret = process.env.JWT_SECRET;
+        if (!secret) {
+            console.error("FATAL: JWT_SECRET environment variable is not configured.");
+            return next(new Error("Authentication error: Server misconfigured"));
+        }
+
         try {
-            const secret = process.env.JWT_SECRET || "default_secret";
-            const decoded = jwt.verify(token, secret) as JwtPayload;
-            // Attach user data to socket
-            socket.data.user = {
-                id: decoded.nameid,
-                email: decoded.email,
-                role: decoded.role
+            const verifyOptions: VerifyOptions = {
+                algorithms: ["HS256"]
             };
+            if (process.env.JWT_ISSUER) {
+                verifyOptions.issuer = process.env.JWT_ISSUER;
+            }
+            if (process.env.JWT_AUDIENCE) {
+                verifyOptions.audience = process.env.JWT_AUDIENCE;
+            }
+
+            const decoded = jwt.verify(token, secret, verifyOptions) as StdJwtPayload & Record<string, unknown>;
+            const userId = String(decoded.nameid ?? decoded.sub ?? decoded[CLAIM_NAME_ID] ?? "");
+            if (!userId) {
+                return next(new Error("Authentication error: Missing user identifier claim"));
+            }
+
+            const email = String(decoded.email ?? decoded[CLAIM_EMAIL] ?? "");
+            const rawRole = decoded.role ?? decoded[CLAIM_ROLE];
+            const role = Array.isArray(rawRole) ? String(rawRole[0] ?? "") : String(rawRole ?? "");
+
+            socket.data.token = token;
+            socket.data.user = { id: userId, email, role };
             next();
-        } catch (err) {
+        } catch {
             next(new Error("Authentication error: Invalid token"));
         }
     });
@@ -43,18 +82,7 @@ export function registerSocketHandlers(io: Server) {
 
         socket.on("disconnect", () => {
             console.log(`Socket disconnected: ${socket.id}`);
-            // Cleanup logic (remove peer from room)
-            if (socket.data.roomId && socket.data.peerId) {
-                const room = RouterManager.getRoom(socket.data.roomId);
-                if (room) {
-                    room.removePeer(socket.data.peerId);
-                    socket.to(socket.data.roomId).emit("peer-disconnected", { peerId: socket.data.peerId });
-
-                    if (room.getPeers().length === 0) {
-                        RouterManager.removeRoom(socket.data.roomId);
-                    }
-                }
-            }
+            cleanupSocketRoom(socket);
         });
     });
 }

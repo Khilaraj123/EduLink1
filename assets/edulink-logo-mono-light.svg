@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 320 72"
+     width="320"
+     height="72"
+     version="1.1"
+     id="edulink-logo-mono-light"
+     role="img"
+     aria-labelledby="edulink-mono-light-title edulink-mono-light-desc">
+  <title id="edulink-mono-light-title">EduLink Monochrome Light Logo</title>
+  <desc id="edulink-mono-light-desc">Single-color white EduLink logo for dark backgrounds and overlays.</desc>
+  <g id="layer-mono-light-mark" transform="translate(8 8) scale(0.875)">
+    <g id="edulink-mono-light-symbol" transform="rotate(-45 32 32)">
+    <path id="edulink-mono-light-link-primary" d="M 32.3 18.4 L 16.5 18.4 A 13.6 13.6 0 0 0 16.5 45.6 L 28.7 45.6 A 3.2 3.2 0 0 0 28.7 39.2 L 16.5 39.2 A 7.2 7.2 0 0 1 16.5 24.8 L 32.3 24.8 A 3.2 3.2 0 0 0 32.3 18.4 Z" fill="#FFFFFF" />
+    <path id="edulink-mono-light-link-secondary" d="M 31.7 45.6 L 47.5 45.6 A 13.6 13.6 0 0 0 47.5 18.4 L 35.3 18.4 A 3.2 3.2 0 0 0 35.3 24.8 L 47.5 24.8 A 7.2 7.2 0 0 1 47.5 39.2 L 31.7 39.2 A 3.2 3.2 0 0 0 31.7 45.6 Z" fill="#FFFFFF" />
+    <rect id="edulink-mono-light-bridge" x="26.5" y="29" width="11" height="6" rx="3" fill="#FFFFFF" />
+  </g>
+  </g>
+  <g id="layer-mono-light-wordmark">
+    <text id="text-mono-light-wordmark" x="78" y="49" font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="38" font-weight="700" letter-spacing="-1.2" fill="#FFFFFF">EduLink</text>
+  </g>
+</svg>

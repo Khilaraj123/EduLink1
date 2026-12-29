@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Community;
+using EduLink.Application.DTOs.Community;
 using EduLink.Application.Interfaces.Services.Community;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -98,20 +98,60 @@ public class AnswersController : ControllerBase
         }
     }
 
+    [HttpPost("{id:guid}/vote")]
+    [Authorize]
+    public async Task<IActionResult> Vote(Guid id, [FromBody] VoteRequestDto dto, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _answerService.VoteAsync(id, dto.Value, cancellationToken);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to vote on answer {AnswerId}", id);
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
     [HttpPost("{id:guid}/upvote")]
     [Authorize]
     public async Task<IActionResult> UpVote(Guid id, CancellationToken cancellationToken)
     {
         try
         {
-            await _answerService.UpVoteAsync(id, cancellationToken);
-            return Ok(new { message = "Answer upvoted." });
+            var result = await _answerService.VoteAsync(id, 1, cancellationToken);
+            return Ok(result);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to upvote answer {AnswerId}", id);
             return BadRequest(new { message = ex.Message });
         }
+    }
+
+    [HttpPost("{id:guid}/downvote")]
+    [Authorize]
+    public async Task<IActionResult> DownVote(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _answerService.VoteAsync(id, -1, cancellationToken);
+            return Ok(result);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to downvote answer {AnswerId}", id);
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("{id:guid}/vote")]
+    [Authorize]
+    public async Task<IActionResult> GetUserVote(Guid id, CancellationToken cancellationToken)
+    {
+        var vote = await _answerService.GetUserVoteAsync(id, cancellationToken);
+        return Ok(new { targetId = id, userVote = vote });
     }
 
     [HttpDelete("{id:guid}")]

@@ -33,6 +33,10 @@ public class SubmissionsController : ControllerBase
         try
         {
             var submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
+            var currentUserId = _currentUserService.GetUserId();
+            if (submission.StudentId != currentUserId && !User.IsInRole("Instructor") && !User.IsInRole("Admin"))
+                return Forbid();
+
             return Ok(submission);
         }
         catch (Exception ex)
@@ -147,6 +151,9 @@ public class SubmissionsController : ControllerBase
         try
         {
             var submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
+            var currentUserId = _currentUserService.GetUserId();
+            if (submission.StudentId != currentUserId && !User.IsInRole("Instructor") && !User.IsInRole("Admin"))
+                return Forbid();
 
             if (string.IsNullOrEmpty(submission.TextContent))
                 return BadRequest(new { message = "No submission content available for download" });

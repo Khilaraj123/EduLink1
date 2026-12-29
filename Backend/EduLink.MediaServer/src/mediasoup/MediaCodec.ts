@@ -1,6 +1,6 @@
-import { RtpCodecCapability } from "mediasoup/node/lib/types";
+import { types as mediasoupTypes } from "mediasoup";
 
-export const mediaCodecs: RtpCodecCapability[] = [
+export const mediaCodecs: mediasoupTypes.RouterRtpCodecCapability[] = [
     {
         kind: "audio",
         mimeType: "audio/opus",

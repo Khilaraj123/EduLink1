@@ -1,11 +1,13 @@
-﻿using EduLink.Application.DTOs.Classroom;
+using EduLink.Application.DTOs.Classroom;
 using EduLink.Application.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace EduLink.API.Controllers.Classrooms
 {
     [Route("api/classroom")]
     [ApiController]
+    [Authorize]
     public class ClassroomsController : ControllerBase
     {
         private readonly IClassroomService _classroomService;
@@ -36,6 +38,7 @@ namespace EduLink.API.Controllers.Classrooms
         }
 
         [HttpPost]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Create(
             [FromBody] CreateClassroomDto dto,
             CancellationToken cancellationToken)
@@ -51,6 +54,7 @@ namespace EduLink.API.Controllers.Classrooms
         }
 
         [HttpPut("{id:guid}")]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Update(
             Guid id,
             [FromBody] UpdateClassroomDto dto,
@@ -68,6 +72,7 @@ namespace EduLink.API.Controllers.Classrooms
         }
 
         [HttpDelete("{id:guid}")]
+        [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Delete(
             Guid id,
             CancellationToken cancellationToken)

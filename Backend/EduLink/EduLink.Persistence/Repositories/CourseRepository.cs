@@ -69,6 +69,7 @@ namespace EduLink.Persistence.Repositories
             return await _context.Courses
                 .Include(c => c.Sections)
                     .ThenInclude(s => s.Lessons)
+                .Include(c => c.Reviews)
                 .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
         }
 

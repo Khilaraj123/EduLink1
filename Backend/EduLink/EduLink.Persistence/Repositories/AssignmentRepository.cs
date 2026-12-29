@@ -1,4 +1,4 @@
-﻿using EduLink.Application.Interfaces.Persistence.Repositories;
+using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Domain.Assessments.Aggregates;
 using EduLink.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -49,12 +49,14 @@ namespace EduLink.Persistence.Repositories
         public async Task<Assignment?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Assignments
+                .Include(a => a.Submissions)
                 .FirstOrDefaultAsync(a => a.Id == id, cancellationToken);
         }
 
         public async Task<Assignment?> GetBySubmissionIdAsync(Guid submissionId, CancellationToken cancellationToken = default)
         {
             return await _context.Assignments
+                .Include(a => a.Submissions)
                 .FirstOrDefaultAsync(
                     a => a.Submissions.Any(s => s.Id == submissionId),
                     cancellationToken);

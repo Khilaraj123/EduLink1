@@ -1,4 +1,5 @@
-﻿using EduLink.Application.DTOs.Course;
+using EduLink.Application.Common.Exceptions;
+using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Services.Course;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -68,7 +69,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<ActionResult<CategoryDto>> CreateAsync(CreateCategoryDto request, CancellationToken cancellationToken = default)
     {
         try
@@ -87,7 +88,7 @@ public class CategoriesController : ControllerBase
     }
 
     [HttpPut("update/{categoryId:guid}")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Instructor,Admin")]
     public async Task<ActionResult<CategoryDto>> UpdateAsync(
         Guid categoryId,
         UpdateCategoryDto request,
@@ -100,6 +101,16 @@ public class CategoriesController : ControllerBase
             _logger.LogInformation("Category {CategoryId} updated", categoryId);
 
             return Ok(category);
+        }
+        catch (NotFoundException ex)
+        {
+            _logger.LogWarning(ex, "Category {CategoryId} not found for update", categoryId);
+            return NotFound(new { message = ex.Message });
+        }
+        catch (ForbiddenAccessException ex)
+        {
+            _logger.LogWarning(ex, "Forbidden update attempt on category {CategoryId}", categoryId);
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
         }
         catch (Exception ex)
         {

@@ -92,7 +92,7 @@ public sealed class SubmissionService : ISubmissionService
             dto.ContentType,
             dto.Content);
 
-        _assignmentRepository.Update(assignment);
+        _assignmentRepository.MarkSubmissionAsAdded(submission);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation(

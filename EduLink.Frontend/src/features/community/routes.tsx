@@ -1,5 +1,6 @@
 import type { RouteObject } from 'react-router-dom';
 import CommunityDashboard from './pages/CommunityDashboard';
+import CommunityGroupPage from './pages/CommunityGroupPage';
 import QuestionDetailsPage from './pages/QuestionDetailsPage';
 
 /**
@@ -10,6 +11,10 @@ export const communityRoutes: RouteObject[] = [
   {
     path: '/community',
     element: <CommunityDashboard />,
+  },
+  {
+    path: '/community/groups/:id',
+    element: <CommunityGroupPage />,
   },
   {
     path: '/community/questions/:id',

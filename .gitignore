@@ -487,6 +487,8 @@ dist/
 build/
 .npm/
 coverage/
+playwright-report/
+blob-report/
 .env
 .env.*
 

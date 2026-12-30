@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Calendar, Clock, ShieldAlert, Award, FileDown } from 'lucide-react';
 import { useAssignment } from '../hooks/useAssignments';
+import { getAssignmentAttachments, type AssignmentAttachment } from '../api/assignmentsApi';
+import AttachmentList from '../components/AttachmentList';
 import { downloadSubmissionFile } from '../../submissions/api/submissionApi';
 import useAuth from '../../auth/hooks/useAuth';
 import type { Submission } from '../../submissions/types/submission.types';
@@ -24,6 +26,14 @@ export const AssignmentDetailsPage: React.FC = () => {
 
   // Instructor states
   const [selectedSubmission, setSelectedSubmission] = useState<Submission | null>(null);
+  const [attachments, setAttachments] = useState<AssignmentAttachment[]>([]);
+
+  useEffect(() => {
+    if (!id) return;
+    getAssignmentAttachments(id)
+      .then(setAttachments)
+      .catch(() => setAttachments([]));
+  }, [id]);
 
   const handleSelectSubmission = (sub: Submission) => {
     setSelectedSubmission(sub);
@@ -123,6 +133,15 @@ export const AssignmentDetailsPage: React.FC = () => {
                 {assignment.description}
               </p>
             </div>
+
+            {attachments.length > 0 && (
+              <div className="space-y-2.5 pt-3 border-t border-gray-100 dark:border-zinc-850">
+                <h3 className="font-bold text-gray-900 dark:text-white text-xs uppercase tracking-wider">
+                  Attached Media &amp; Files ({attachments.length})
+                </h3>
+                <AttachmentList attachments={attachments} />
+              </div>
+            )}
           </div>
 
           {/* INSTRUCTOR VIEW: Submissions list */}

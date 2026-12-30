@@ -4,6 +4,8 @@ import type { NotificationItem, NotificationType, NotificationChannel } from '..
 
 interface NotificationState {
   notifications: NotificationItem[];
+  setNotifications: (items: NotificationItem[]) => void;
+  upsertNotification: (item: NotificationItem) => void;
   addNotification: (
     title: string,
     message: string,
@@ -20,6 +22,19 @@ export const useNotificationStore = create<NotificationState>()(
   persist(
     (set, get) => ({
       notifications: [],
+
+      setNotifications: (items) => {
+        set({ notifications: items });
+      },
+
+      upsertNotification: (item) => {
+        set((state) => {
+          if (state.notifications.some((n) => n.id === item.id)) {
+            return state;
+          }
+          return { notifications: [item, ...state.notifications] };
+        });
+      },
 
       addNotification: (title, message, type = 'info', channel = 'in-app') => {
         const newItem: NotificationItem = {

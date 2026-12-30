@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 
 namespace EduLink.Application.DTOs.Course;
 
@@ -8,6 +8,7 @@ public sealed record CategoryDto
     public string Name { get; init; } = string.Empty;
     public string? Description { get; init; }
     public int CourseCount { get; init; }
+    public Guid? CreatedBy { get; init; }
 }
 
 public sealed record CreateCategoryDto(

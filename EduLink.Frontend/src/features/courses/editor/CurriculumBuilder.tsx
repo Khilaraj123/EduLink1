@@ -27,6 +27,12 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
   const [isAddingSection, setIsAddingSection] = useState(false);
   const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
   const [editingSectionTitle, setEditingSectionTitle] = useState('');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const getApiErrorMessage = (err: unknown, fallback: string): string => {
+    const axiosErr = err as { response?: { data?: { message?: string; Message?: string } } };
+    return axiosErr?.response?.data?.message || axiosErr?.response?.data?.Message || fallback;
+  };
 
   // Lesson state
   const [activeAddLessonSectionId, setActiveAddLessonSectionId] = useState<string | null>(null);
@@ -37,6 +43,7 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
     e.preventDefault();
     if (!newSectionTitle.trim()) return;
 
+    setErrorMessage(null);
     try {
       await addSection({
         title: newSectionTitle,
@@ -46,6 +53,7 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
       setIsAddingSection(false);
     } catch (err) {
       console.error(err);
+      setErrorMessage(getApiErrorMessage(err, 'Failed to create section. Please try again.'));
     }
   };
 
@@ -79,6 +87,7 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
       orderIndex: number;
     }
   ) => {
+    setErrorMessage(null);
     try {
       await addLesson({
         sectionId,
@@ -87,6 +96,7 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
       setActiveAddLessonSectionId(null);
     } catch (err) {
       console.error(err);
+      setErrorMessage(getApiErrorMessage(err, 'Failed to create lesson. Please try again.'));
     }
   };
 
@@ -162,13 +172,25 @@ export const CurriculumBuilder: React.FC<CurriculumBuilderProps> = ({ courseId }
 
         <button
           type="button"
-          onClick={() => setIsAddingSection(true)}
+          onClick={() => {
+            setErrorMessage(null);
+            setIsAddingSection(true);
+          }}
           className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold rounded-lg transition-colors"
         >
           <Plus size={16} />
           Add Section
         </button>
       </div>
+
+      {errorMessage && (
+        <div
+          role="alert"
+          className="p-3 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/30 text-xs font-medium text-red-700 dark:text-red-300"
+        >
+          {errorMessage}
+        </div>
+      )}
 
       {isLoadingSections ? (
         <div className="text-center py-8 text-sm text-gray-500 dark:text-zinc-400">Loading curriculum...</div>

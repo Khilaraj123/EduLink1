@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Save, FileDown } from 'lucide-react';
 import { useSubmissionActions } from '../hooks/useSubmissions';
-import { downloadSubmissionFile } from '../api/submissionApi';
+import { downloadSubmissionFile, getSubmissionAttachments } from '../api/submissionApi';
+import type { AssignmentAttachment } from '../../assignments/api/assignmentsApi';
+import AttachmentList from '../../assignments/components/AttachmentList';
 import type { Submission } from '../types/submission.types';
 
 interface GradingPanelProps {
@@ -21,6 +23,13 @@ export const GradingPanel: React.FC<GradingPanelProps> = ({
 
   const [score, setScore] = useState<number>(submission.score || 0);
   const [feedback, setFeedback] = useState(submission.feedback || '');
+  const [attachments, setAttachments] = useState<AssignmentAttachment[]>([]);
+
+  useEffect(() => {
+    getSubmissionAttachments(submission.id)
+      .then(setAttachments)
+      .catch(() => setAttachments([]));
+  }, [submission.id]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,6 +93,15 @@ export const GradingPanel: React.FC<GradingPanelProps> = ({
             "{submission.content || submission.textContent}"
           </p>
         </div>
+
+        {attachments.length > 0 && (
+          <div className="space-y-2">
+            <span className="text-[10px] text-gray-400 font-bold block uppercase">
+              Attached Files ({attachments.length}):
+            </span>
+            <AttachmentList attachments={attachments} />
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>

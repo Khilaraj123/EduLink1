@@ -31,13 +31,15 @@ export const CourseDetailPage: React.FC = () => {
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+  const [enrollError, setEnrollError] = useState<string | null>(null);
 
   const handleEnroll = async () => {
     if (!user) {
-      navigate('/auth/login');
+      navigate('/login');
       return;
     }
     if (!id || !course) return;
+    setEnrollError(null);
 
     if (course.price > 0) {
       navigate(`/checkout/${id}`);
@@ -48,8 +50,10 @@ export const CourseDetailPage: React.FC = () => {
       await enrollInCourse(user.id);
       // Re-route to course learning page
       navigate(`/courses/${id}/learn`);
-    } catch (error) {
+    } catch (error: unknown) {
       console.error('Failed to enroll', error);
+      const axiosErr = error as { response?: { data?: { message?: string } } };
+      setEnrollError(axiosErr.response?.data?.message || 'Failed to enroll in this course. Please try again.');
     }
   };
 
@@ -113,16 +117,20 @@ export const CourseDetailPage: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
       {/* Course Banner */}
-      <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start md:items-center">
-        <div className="w-full md:w-1/3 aspect-video bg-gray-100 dark:bg-zinc-850 rounded-xl overflow-hidden flex items-center justify-center shrink-0 border border-gray-200/50 dark:border-zinc-800">
-          {course.thumbnailUrl ? (
+      <div className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
+        {course.thumbnailUrl && (
+          <div className="w-full aspect-[16/9] max-h-[360px] bg-gray-100 dark:bg-zinc-850 overflow-hidden border-b border-gray-200/70 dark:border-zinc-800">
             <img src={course.thumbnailUrl} alt={course.title} className="w-full h-full object-cover" />
-          ) : (
-            <BookOpen size={48} className="text-gray-300 dark:text-zinc-700" />
+          </div>
+        )}
+        <div className="p-6 md:p-8 flex flex-col md:flex-row gap-8 items-start md:items-center">
+          {!course.thumbnailUrl && (
+            <div className="w-full md:w-1/3 aspect-video bg-gradient-to-br from-[#0f172a] via-[#1d4ed8] to-[#0ea5e9] rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+              <BookOpen size={48} className="text-white/80" />
+            </div>
           )}
-        </div>
 
-        <div className="flex-1 space-y-4">
+          <div className="flex-1 space-y-4">
           <div className="flex flex-wrap gap-2">
             <span className="text-[10px] uppercase font-bold tracking-wider text-violet-600 dark:text-violet-400 bg-violet-50 dark:bg-violet-950/30 px-2.5 py-1 rounded-md">
               {course.level}
@@ -156,6 +164,7 @@ export const CourseDetailPage: React.FC = () => {
               </div>
             )}
           </div>
+        </div>
         </div>
       </div>
 
@@ -311,14 +320,21 @@ export const CourseDetailPage: React.FC = () => {
                 Go to Classroom
               </Link>
             ) : user?.role?.toLowerCase() === 'student' ? (
-              <button
-                type="button"
-                onClick={handleEnroll}
-                disabled={isEnrolling}
-                className="w-full py-2.5 bg-violet-600 hover:bg-violet-750 disabled:bg-violet-400 text-white text-xs font-bold rounded-xl transition-all"
-              >
-                {isEnrolling ? 'Enrolling...' : 'Enroll in Course'}
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={handleEnroll}
+                  disabled={isEnrolling}
+                  className="w-full py-2.5 bg-violet-600 hover:bg-violet-750 disabled:bg-violet-400 text-white text-xs font-bold rounded-xl transition-all"
+                >
+                  {isEnrolling ? 'Enrolling...' : 'Enroll in Course'}
+                </button>
+                {enrollError && (
+                  <p role="alert" className="mt-2 text-xs text-red-600 dark:text-red-400 text-center">
+                    {enrollError}
+                  </p>
+                )}
+              </>
             ) : (
               <div className="w-full py-2.5 text-center rounded-xl bg-gray-100 dark:bg-zinc-800 text-xs font-semibold text-gray-500 dark:text-zinc-400">
                 View-only access ({user?.role?.toLowerCase() === 'admin' ? 'Administrator' : 'Teacher'})

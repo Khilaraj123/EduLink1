@@ -78,6 +78,8 @@ public sealed class CurriculumService : ICurriculumService
             request.VideoUrl
             );
 
+        _courseRepository.MarkLessonAsAdded(lesson);
+
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Lesson '{Title}' ({Type}) added with ID {LessonId} to section {SectionId} (course {CourseId})",

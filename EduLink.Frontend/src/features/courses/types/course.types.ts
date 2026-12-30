@@ -1,6 +1,6 @@
 import type { Lesson } from './lesson.types';
 
-export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced' | 'AllLevels';
+export type CourseLevel = 'Beginner' | 'Intermediate' | 'Advanced';
 export type CourseStatus = 'Draft' | 'Published' | 'Archived';
 
 export interface Course {
@@ -26,6 +26,17 @@ export interface Category {
   name: string;
   description?: string | null;
   courseCount: number;
+  createdBy?: string | null;
+}
+
+export interface CreateCategoryInput {
+  name: string;
+  description?: string | null;
+}
+
+export interface UpdateCategoryInput {
+  name: string;
+  description?: string | null;
 }
 
 export interface Review {
@@ -59,6 +70,7 @@ export interface CreateCourseInput {
   instructorId: string;
   courseId?: string | null;
   price?: number;
+  currency?: string;
   level?: CourseLevel;
   language?: string;
   tags?: string[];

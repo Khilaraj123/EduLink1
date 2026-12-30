@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Loader2, AlertCircle, CheckCircle, User } from 'lucide-react';
 import { useQuestions } from '../hooks/useQuestions';
@@ -8,7 +8,12 @@ import AnswerList from '../components/AnswerList';
 import AnswerForm from '../components/AnswerForm';
 import VoteControl from '../components/VoteControl';
 import CommentSection from '../components/CommentSection';
-import { voteQuestion, getUserQuestionVote } from '../api/questionsApi';
+import {
+  voteQuestion,
+  getUserQuestionVote,
+  getQuestionImages,
+  type QuestionImage,
+} from '../api/questionsApi';
 
 export const QuestionDetailsPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -23,6 +28,22 @@ export const QuestionDetailsPage: React.FC = () => {
     acceptAnswer,
     deleteAnswer,
   } = useAnswers(id);
+  const [images, setImages] = useState<QuestionImage[]>([]);
+
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    getQuestionImages(id)
+      .then((list) => {
+        if (active) setImages(list);
+      })
+      .catch(() => {
+        if (active) setImages([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
 
   if (isLoadingDetails) {
     return (
@@ -121,6 +142,25 @@ export const QuestionDetailsPage: React.FC = () => {
           <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-wrap">
             {question.body}
           </p>
+          {images.length > 0 && (
+            <div className={`grid gap-2 ${images.length === 1 ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+              {images.map((img) => (
+                <a
+                  key={img.id}
+                  href={img.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block rounded-xl overflow-hidden border border-gray-200 dark:border-zinc-700 bg-gray-100 dark:bg-zinc-800"
+                >
+                  <img
+                    src={img.url}
+                    alt={img.fileName}
+                    className="w-full max-h-96 object-cover"
+                  />
+                </a>
+              ))}
+            </div>
+          )}
           <div className="flex items-center gap-3 pt-2 border-t border-gray-100 dark:border-zinc-800">
             <VoteControl
               initialUpVotes={question.upvoteCount}

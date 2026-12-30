@@ -160,7 +160,7 @@ export const ClassroomDetailsPage: React.FC = () => {
 
           {activeTab === 'members' && <MemberList members={members} />}
 
-          {activeTab === 'calendar' && <ClassroomCalendar />}
+          {activeTab === 'calendar' && <ClassroomCalendar classroomId={id!} />}
 
           {activeTab === 'settings' && isInstructor && <ClassroomSettingsPage />}
         </div>

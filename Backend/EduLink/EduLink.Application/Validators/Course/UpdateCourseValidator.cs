@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Course;
+using EduLink.Application.DTOs.Course;
 using FluentValidation;
 
 namespace EduLink.Application.Validators.Course
@@ -28,8 +28,8 @@ namespace EduLink.Application.Validators.Course
                 .WithMessage("Language is required.");
 
             RuleFor(x => x.Level)
-                .NotEmpty()
-                .WithMessage("Course level is required.");
+                .IsInEnum()
+                .WithMessage("Course level is invalid.");
         }
     }
 }

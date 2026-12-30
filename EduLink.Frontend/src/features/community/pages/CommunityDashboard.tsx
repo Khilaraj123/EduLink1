@@ -2,10 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Plus, Search, MessageSquare, Loader2, AlertCircle, Tags, X } from 'lucide-react';
+import { Plus, Search, MessageSquare, Loader2, AlertCircle, Tags, X, ImagePlus } from 'lucide-react';
 import { useQuestions } from '../hooks/useQuestions';
+import { uploadQuestionImage } from '../api/questionsApi';
 import { useAuth } from '../../auth/hooks/useAuth';
 import QuestionCard from '../components/QuestionCard';
+import CommunitiesSection from '../components/CommunitiesSection';
 
 const askQuestionSchema = z.object({
   title: z.string().min(5, 'Question title must be at least 5 characters').max(150, 'Title cannot exceed 150 characters'),
@@ -20,8 +22,30 @@ export const CommunityDashboard: React.FC = () => {
   const { questions, isLoading, error, createQuestion } = useQuestions();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
+
+  const handleImagePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []).filter((f) => f.type.startsWith('image/'));
+    if (files.length === 0) return;
+    setSelectedImages((prev) => [...prev, ...files]);
+    setImagePreviews((prev) => [...prev, ...files.map((f) => URL.createObjectURL(f))]);
+    e.target.value = '';
+  };
+
+  const removeSelectedImage = (index: number) => {
+    URL.revokeObjectURL(imagePreviews[index]);
+    setSelectedImages((prev) => prev.filter((_, i) => i !== index));
+    setImagePreviews((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const clearSelectedImages = () => {
+    imagePreviews.forEach((url) => URL.revokeObjectURL(url));
+    setSelectedImages([]);
+    setImagePreviews([]);
+  };
 
   const {
     register,
@@ -40,14 +64,20 @@ export const CommunityDashboard: React.FC = () => {
         ? data.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)
         : [];
 
-      await createQuestion({
+      const created = await createQuestion({
         userId: user?.id || '',
         title: data.title,
         content: data.content,
         scope: 'Global',
         tags: tagArray,
       });
+      if (selectedImages.length > 0 && created?.id) {
+        for (const img of selectedImages) {
+          await uploadQuestionImage(created.id, img);
+        }
+      }
       reset();
+      clearSelectedImages();
       setIsModalOpen(false);
     } catch (err: any) {
       setModalError(err.response?.data?.message || 'Failed to post question.');
@@ -93,6 +123,9 @@ export const CommunityDashboard: React.FC = () => {
           <span>Ask Question</span>
         </button>
       </header>
+
+      {/* Communities / Groups */}
+      <CommunitiesSection />
 
       {/* Main 2-Column Layout */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -318,6 +351,43 @@ export const CommunityDashboard: React.FC = () => {
                 />
               </div>
 
+              <div className="space-y-2">
+                <label className="block text-[13px] font-medium text-[#374151] dark:text-[#cbd5e1]">
+                  Attach Images <span className="text-[#9ca3af] font-normal">(optional, PNG/JPG/GIF/WebP)</span>
+                </label>
+                <label className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-dashed border-[#cbd5e1] dark:border-[#334155] hover:bg-[#f9fafb] dark:hover:bg-[#1f2738] text-xs font-medium text-[#374151] dark:text-[#e2e8f0] cursor-pointer transition-colors">
+                  <ImagePlus size={15} className="text-[#1564bf] dark:text-[#60a5fa]" />
+                  <span>Choose images</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/gif,image/webp"
+                    onChange={handleImagePick}
+                    className="hidden"
+                  />
+                </label>
+                {imagePreviews.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {imagePreviews.map((url, idx) => (
+                      <div
+                        key={url}
+                        className="relative w-20 h-20 rounded-xl overflow-hidden border border-[#e2e5ea] dark:border-[#2f384c] bg-[#f4f6f8] dark:bg-[#111520]"
+                      >
+                        <img src={url} alt={`Preview ${idx + 1}`} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => removeSelectedImage(idx)}
+                          aria-label="Remove image"
+                          className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black cursor-pointer"
+                        >
+                          <X size={11} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {modalError && (
                 <div role="alert" className="rounded-lg border border-[#fecaca] bg-[#fef2f2] px-3 py-2 text-xs text-[#b91c1c]">
                   {modalError}
@@ -330,6 +400,7 @@ export const CommunityDashboard: React.FC = () => {
                   onClick={() => {
                     setIsModalOpen(false);
                     reset();
+                    clearSelectedImages();
                     setModalError(null);
                   }}
                   className="h-9 px-3.5 rounded-lg text-[13px] font-medium text-[#6b7280] dark:text-[#94a3b8] hover:bg-[#f3f4f6] dark:hover:bg-[#242c3d] transition-colors cursor-pointer"

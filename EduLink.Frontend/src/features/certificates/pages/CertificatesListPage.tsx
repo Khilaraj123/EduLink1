@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Award, Download, ExternalLink, Calendar, AlertCircle, ArrowRight } from 'lucide-react';
-import { getMyCertificates, getCertificateDownloadUrl } from '../api/certificatesApi';
+import { getMyCertificates, downloadCertificatePdf } from '../api/certificatesApi';
 import type { Certificate } from '../types/certificate.types';
 
 export const CertificatesListPage: React.FC = () => {
@@ -9,6 +9,7 @@ export const CertificatesListPage: React.FC = () => {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   useEffect(() => {
     document.title = 'Certificates - EduLink';
@@ -26,9 +27,31 @@ export const CertificatesListPage: React.FC = () => {
     fetchCertificates();
   }, []);
 
-  const handleDownload = (id: string) => {
-    const downloadUrl = getCertificateDownloadUrl(id);
-    window.open(downloadUrl, '_blank');
+  const handleDownload = async (id: string, openInNewTab = false) => {
+    setError(null);
+    setDownloadingId(id);
+    try {
+      const { blob, filename } = await downloadCertificatePdf(id);
+      const url = URL.createObjectURL(blob);
+
+      if (openInNewTab) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      } else {
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+    } catch (err) {
+      console.error(err);
+      setError('Failed to download certificate. Please try again.');
+    } finally {
+      setDownloadingId(null);
+    }
   };
 
   return (
@@ -132,18 +155,20 @@ export const CertificatesListPage: React.FC = () => {
               <div className="mt-5 pt-4 border-t border-[#f1f3f5] dark:border-[#222938] flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => handleDownload(cert.id)}
-                  className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1564bf] hover:bg-[#1153a1] text-[13px] font-medium text-[#ffffff] transition-colors cursor-pointer"
+                  disabled={downloadingId === cert.id}
+                  onClick={() => handleDownload(cert.id, false)}
+                  className="flex-1 inline-flex items-center justify-center gap-2 h-9 px-3 rounded-lg bg-[#1564bf] hover:bg-[#1153a1] disabled:opacity-60 disabled:cursor-not-allowed text-[13px] font-medium text-[#ffffff] transition-colors cursor-pointer"
                 >
                   <Download size={14} />
-                  <span>Download PDF</span>
+                  <span>{downloadingId === cert.id ? 'Downloading...' : 'Download PDF'}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleDownload(cert.id)}
+                  disabled={downloadingId === cert.id}
+                  onClick={() => handleDownload(cert.id, true)}
                   aria-label="Open certificate in new tab"
                   title="Open in new tab"
-                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#e2e5ea] dark:border-[#334155] hover:bg-[#f9fafb] dark:hover:bg-[#243047] text-[#4b5563] dark:text-[#cbd5e1] transition-colors cursor-pointer"
+                  className="inline-flex items-center justify-center h-9 w-9 rounded-lg border border-[#e2e5ea] dark:border-[#334155] hover:bg-[#f9fafb] dark:hover:bg-[#243047] disabled:opacity-60 disabled:cursor-not-allowed text-[#4b5563] dark:text-[#cbd5e1] transition-colors cursor-pointer"
                 >
                   <ExternalLink size={14} />
                 </button>

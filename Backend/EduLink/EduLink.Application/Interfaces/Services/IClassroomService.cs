@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Classroom;
+using EduLink.Application.DTOs.Classroom;
 
 namespace EduLink.Application.Interfaces.Services;
 
@@ -36,5 +36,32 @@ public interface IClassroomService
 
     Task DeleteAsync(
         Guid classroomId,
+        CancellationToken cancellationToken = default);
+
+    Task<Guid> JoinByInviteCodeAsync(
+        string inviteCode,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<ClassroomMemberDto>> GetMembersAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default);
+
+    Task RemoveMemberAsync(
+        Guid classroomId,
+        Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyCollection<ClassroomAnnouncementDto>> GetAnnouncementsAsync(
+        Guid classroomId,
+        CancellationToken cancellationToken = default);
+
+    Task<ClassroomAnnouncementDto> CreateAnnouncementAsync(
+        Guid classroomId,
+        CreateClassroomAnnouncementDto request,
+        CancellationToken cancellationToken = default);
+
+    Task DeleteAnnouncementAsync(
+        Guid classroomId,
+        Guid announcementId,
         CancellationToken cancellationToken = default);
 }

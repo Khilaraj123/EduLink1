@@ -2,6 +2,7 @@ using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Services;
 using EduLink.Application.Interfaces.Services.Course;
 using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.SharedKernel.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,8 +31,23 @@ namespace EduLink.API.Controllers.Courses
         public async Task<IActionResult> GetAll(
             CancellationToken cancellationToken)
         {
-            var courses = await _courseService.GetAllAsync(cancellationToken);
-            return Ok(courses);
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Admin"))
+            {
+                var allCourses = await _courseService.GetAllAsync(cancellationToken);
+                return Ok(allCourses);
+            }
+
+            if (User.Identity?.IsAuthenticated == true && User.IsInRole("Instructor"))
+            {
+                var currentUserId = _currentUserService.GetUserId();
+                var courses = await _courseService.GetAllAsync(cancellationToken);
+                var visible = courses.Where(c =>
+                    c.Status == CourseStatus.Published || c.InstructorId == currentUserId);
+                return Ok(visible);
+            }
+
+            var publishedCourses = await _courseService.GetPublishedAsync(cancellationToken);
+            return Ok(publishedCourses);
         }
 
         [HttpGet("{id:guid}")]
@@ -44,6 +60,16 @@ namespace EduLink.API.Controllers.Courses
 
             if (course is null)
                 return NotFound();
+
+            if (course.Status != CourseStatus.Published)
+            {
+                var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+                var isOwner = User.Identity?.IsAuthenticated == true &&
+                              course.InstructorId == _currentUserService.GetUserId();
+
+                if (!isAdmin && !isOwner)
+                    return NotFound();
+            }
 
             return Ok(course);
         }
@@ -74,6 +100,26 @@ namespace EduLink.API.Controllers.Courses
                 dto,
                 cancellationToken);
 
+            return NoContent();
+        }
+
+        [HttpPut("{id:guid}/publish")]
+        [Authorize(Roles = "Instructor,Admin")]
+        public async Task<IActionResult> Publish(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            await _courseService.PublishAsync(id, cancellationToken);
+            return NoContent();
+        }
+
+        [HttpPut("{id:guid}/archive")]
+        [Authorize(Roles = "Instructor,Admin")]
+        public async Task<IActionResult> Archive(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            await _courseService.ArchiveAsync(id, cancellationToken);
             return NoContent();
         }
 

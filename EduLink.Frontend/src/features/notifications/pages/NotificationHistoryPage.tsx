@@ -1,15 +1,48 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2, CheckCircle, Bell, Send } from 'lucide-react';
 import { useNotificationStore } from '../store/notificationStore';
+import {
+  getMyNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+  clearMyNotifications,
+} from '../api/notificationsApi';
 import NotificationItem from '../components/NotificationItem';
 import useAuth from '../../auth/hooks/useAuth';
 
 export const NotificationHistoryPage: React.FC = () => {
-  const { notifications, markAsRead, markAllAsRead, clearAll, getUnreadCount } = useNotificationStore();
+  const { notifications, setNotifications, markAsRead, markAllAsRead, clearAll, getUnreadCount } = useNotificationStore();
   const { user } = useAuth();
   
   const [filter, setFilter] = useState<'all' | 'unread' | 'read'>('all');
+
+  useEffect(() => {
+    let active = true;
+    getMyNotifications()
+      .then((items) => {
+        if (active) setNotifications(items);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [setNotifications]);
+
+  const handleMarkAsRead = (id: string) => {
+    markAsRead(id);
+    markNotificationRead(id).catch(() => {});
+  };
+
+  const handleMarkAllAsRead = () => {
+    markAllAsRead();
+    markAllNotificationsRead().catch(() => {});
+  };
+
+  const handleClearAll = () => {
+    clearAll();
+    clearMyNotifications().catch(() => {});
+  };
 
   const unreadCount = getUnreadCount();
 
@@ -66,7 +99,7 @@ export const NotificationHistoryPage: React.FC = () => {
           {unreadCount > 0 && (
             <button
               type="button"
-              onClick={markAllAsRead}
+              onClick={handleMarkAllAsRead}
               className="inline-flex items-center gap-1 text-xs font-bold text-violet-600 dark:text-violet-400 hover:underline"
             >
               <CheckCircle size={14} />
@@ -77,7 +110,7 @@ export const NotificationHistoryPage: React.FC = () => {
           {notifications.length > 0 && (
             <button
               type="button"
-              onClick={clearAll}
+              onClick={handleClearAll}
               className="inline-flex items-center gap-1 text-xs font-bold text-red-650 dark:text-red-400 hover:underline"
             >
               <Trash2 size={14} />
@@ -102,7 +135,7 @@ export const NotificationHistoryPage: React.FC = () => {
             <NotificationItem
               key={notif.id}
               notification={notif}
-              onMarkRead={markAsRead}
+              onMarkRead={handleMarkAsRead}
             />
           ))
         )}

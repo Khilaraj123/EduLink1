@@ -27,12 +27,16 @@ namespace EduLink.Application.Interfaces.Persistence
         DbSet<RubricCriterion> RubricCriteria { get; }
         DbSet<SubmissionCriterionScore> SubmissionCriterionScores { get; }
         DbSet<Question> Questions { get; }
+        DbSet<CommunityGroup> Communities { get; }
+        DbSet<CommunityMember> CommunityMembers { get; }
         DbSet<Answer> Answers { get; }
         DbSet<Vote> Votes { get; }
         DbSet<Comment> Comments { get; }
         DbSet<ReputationTransaction> ReputationTransactions { get; }
         DbSet<Submission> Submissions { get; }
         DbSet<Classroom> Classrooms { get; }
+        DbSet<ClassroomMember> ClassroomMembers { get; }
+        DbSet<ClassroomAnnouncement> ClassroomAnnouncements { get; }
         DbSet<LiveSession> LiveSessions { get; }
         DbSet<SessionAttendance> SessionAttendances { get; }
         DbSet<ClassroomNote> ClassroomNotes { get; }

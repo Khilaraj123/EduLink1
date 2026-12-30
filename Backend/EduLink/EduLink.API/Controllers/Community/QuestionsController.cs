@@ -1,7 +1,13 @@
+using EduLink.Application.DTOs.Common;
 using EduLink.Application.DTOs.Community;
+using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Services.Community;
+using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.Files.Aggregates;
+using EduLink.Domain.SharedKernel.ValueObjects;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduLink.API.Controllers.Community
 {
@@ -10,11 +16,28 @@ namespace EduLink.API.Controllers.Community
     [Authorize]
     public class QuestionsController : ControllerBase
     {
-        private readonly IQuestionService _questionService;
+        private static readonly HashSet<string> AllowedImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ".png", ".jpg", ".jpeg", ".gif", ".webp"
+        };
 
-        public QuestionsController(IQuestionService questionService)
+        private const long MaxImageBytes = 10_000_000; // 10 MB
+
+        private readonly IQuestionService _questionService;
+        private readonly IApplicationDbContext _dbContext;
+        private readonly ICurrentUserService _currentUserService;
+        private readonly IWebHostEnvironment _environment;
+
+        public QuestionsController(
+            IQuestionService questionService,
+            IApplicationDbContext dbContext,
+            ICurrentUserService currentUserService,
+            IWebHostEnvironment environment)
         {
             _questionService = questionService;
+            _dbContext = dbContext;
+            _currentUserService = currentUserService;
+            _environment = environment;
         }
 
         [HttpGet]
@@ -23,7 +46,11 @@ namespace EduLink.API.Controllers.Community
             CancellationToken cancellationToken)
         {
             var questions = await _questionService.GetAllAsync(cancellationToken);
-            return Ok(questions);
+            // Global feed strictly excludes posts made inside specific communities
+            var globalQuestions = questions.Where(q =>
+                !string.Equals(q.ScopeType, "Community", StringComparison.OrdinalIgnoreCase) &&
+                q.ScopeId == null);
+            return Ok(globalQuestions);
         }
 
         [HttpGet("{id:guid}")]
@@ -45,7 +72,9 @@ namespace EduLink.API.Controllers.Community
             [FromBody] CreateQuestionDto dto,
             CancellationToken cancellationToken)
         {
-            var question = await _questionService.CreateAsync(dto, cancellationToken);
+            // Profile / global posts are strictly never linked to any community
+            var sanitized = dto with { Scope = "Global", ScopeId = null };
+            var question = await _questionService.CreateAsync(sanitized, cancellationToken);
 
             return CreatedAtAction(
                 nameof(GetById),
@@ -117,6 +146,95 @@ namespace EduLink.API.Controllers.Community
         {
             var vote = await _questionService.GetUserVoteAsync(id, cancellationToken);
             return Ok(new { targetId = id, userVote = vote });
+        }
+
+        [HttpGet("{id:guid}/images")]
+        [AllowAnonymous]
+        public async Task<ActionResult<IReadOnlyCollection<FileUploadDto>>> GetImagesAsync(
+            Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            var attachments = await _dbContext.FileAttachments
+                .AsNoTracking()
+                .Where(f => f.QuestionId == id)
+                .OrderBy(f => f.CreatedAt)
+                .Select(f => new FileUploadDto
+                {
+                    Id = f.Id,
+                    FileName = f.Metadata.FileName,
+                    Url = f.FileUrl,
+                    ContentType = f.Metadata.ContentType,
+                    SizeInBytes = f.Metadata.FileSize,
+                    UploadedAt = f.CreatedAt
+                })
+                .ToListAsync(cancellationToken);
+
+            return Ok(attachments);
+        }
+
+        [HttpPost("{id:guid}/images")]
+        [RequestSizeLimit(MaxImageBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = MaxImageBytes)]
+        public async Task<ActionResult<FileUploadDto>> UploadImageAsync(
+            Guid id,
+            IFormFile file,
+            CancellationToken cancellationToken = default)
+        {
+            if (file is null || file.Length == 0)
+                return BadRequest(new { message = "Please select an image to upload." });
+
+            var extension = Path.GetExtension(file.FileName);
+            if (string.IsNullOrWhiteSpace(extension) || !AllowedImageExtensions.Contains(extension))
+                return BadRequest(new { message = "Unsupported image type. Allowed: png, jpg, jpeg, gif, webp." });
+
+            if (file.Length > MaxImageBytes)
+                return BadRequest(new { message = "Image exceeds the 10 MB limit." });
+
+            var question = await _dbContext.Questions
+                .AsNoTracking()
+                .Where(q => q.Id == id)
+                .Select(q => new { q.Id, q.AuthorId })
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (question is null)
+                return NotFound(new { message = "Question not found." });
+
+            var userId = _currentUserService.GetUserId();
+            if (question.AuthorId != userId && !User.IsInRole("Admin"))
+                return Forbid();
+
+            var webRoot = string.IsNullOrWhiteSpace(_environment.WebRootPath)
+                ? Path.Combine(_environment.ContentRootPath, "wwwroot")
+                : _environment.WebRootPath;
+
+            var targetDir = Path.Combine(webRoot, "uploads", "questions", id.ToString("N"));
+            Directory.CreateDirectory(targetDir);
+
+            var safeFileName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+            var fullPath = Path.Combine(targetDir, safeFileName);
+
+            await using (var stream = new FileStream(fullPath, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                await file.CopyToAsync(stream, cancellationToken);
+            }
+
+            var url = $"{Request.Scheme}://{Request.Host}/uploads/questions/{id:N}/{safeFileName}";
+            var contentType = string.IsNullOrWhiteSpace(file.ContentType) ? "image/png" : file.ContentType;
+            var metadata = new FileMetadata(Path.GetFileName(file.FileName), contentType, file.Length);
+
+            var attachment = new FileAttachment(url, metadata, userId, questionId: id);
+            await _dbContext.FileAttachments.AddAsync(attachment, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            return Ok(new FileUploadDto
+            {
+                Id = attachment.Id,
+                FileName = attachment.Metadata.FileName,
+                Url = attachment.FileUrl,
+                ContentType = attachment.Metadata.ContentType,
+                SizeInBytes = attachment.Metadata.FileSize,
+                UploadedAt = attachment.CreatedAt
+            });
         }
     }
 }

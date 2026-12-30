@@ -1,4 +1,4 @@
-﻿using EduLink.Application.DTOs.Assignment;
+using EduLink.Application.DTOs.Assignment;
 using FluentValidation;
 
 namespace EduLink.Application.Validators.Assignment
@@ -15,13 +15,9 @@ namespace EduLink.Application.Validators.Assignment
                 .NotEmpty()
                 .WithMessage("Only students are allowed to submit assignment");
 
-            RuleFor(x => x.TextContent)
-                .MinimumLength(100)
-                .WithMessage("Text content of submission should be more than 100 words");
-
             RuleFor(x => x.ContentType)
-                .NotEmpty()
-                .WithMessage("Content type is required");
+                .IsInEnum()
+                .WithMessage("Content type is invalid");
 
             RuleFor(x => x.Content)
                 .NotEmpty()

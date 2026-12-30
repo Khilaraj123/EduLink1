@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Home, LogOut, ArrowLeft, Loader2, Save, User, FileText, Image as ImageIcon } from 'lucide-react';
+import { Home, LogOut, ArrowLeft, Loader2, Save, User, FileText, Image as ImageIcon, Globe, Lock, Camera } from 'lucide-react';
 import { useMyProfile } from '../hooks/useProfile';
+import { getMyProfileVisibility, updateMyProfileVisibility, uploadMyAvatar } from '../api/usersApi';
 import { useAuth } from '../../auth/hooks/useAuth';
 import NotificationBell from '../../notifications/components/NotificationBell';
 
@@ -22,7 +23,22 @@ export const EditProfilePage: React.FC = () => {
   const { profile, isLoading, updateProfile, isUpdating } = useMyProfile();
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [isPublic, setIsPublic] = useState(true);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [previewAvatarUrl, setPreviewAvatarUrl] = useState<string>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMyProfileVisibility()
+      .then((res) => {
+        if (active) setIsPublic(res.isPublic);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -34,6 +50,7 @@ export const EditProfilePage: React.FC = () => {
     register,
     handleSubmit,
     reset,
+    setValue,
     formState: { errors },
   } = useForm<EditProfileForm>({
     resolver: zodResolver(editProfileSchema),
@@ -52,8 +69,27 @@ export const EditProfilePage: React.FC = () => {
         bio: profile.bio || '',
         avatarUrl: profile.avatarUrl || '',
       });
+      setPreviewAvatarUrl(profile.avatarUrl || '');
     }
   }, [profile, reset]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSaveError(null);
+    setIsUploadingAvatar(true);
+    try {
+      const { avatarUrl } = await uploadMyAvatar(file);
+      setValue('avatarUrl', avatarUrl);
+      setPreviewAvatarUrl(avatarUrl);
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      setSaveError(msg || 'Failed to upload profile picture.');
+    } finally {
+      setIsUploadingAvatar(false);
+      e.target.value = '';
+    }
+  };
 
   const onSubmit = async (data: EditProfileForm) => {
     setSaveError(null);
@@ -64,6 +100,7 @@ export const EditProfilePage: React.FC = () => {
         bio: data.bio || null,
         avatarUrl: data.avatarUrl || null,
       });
+      await updateMyProfileVisibility(isPublic);
       setSaveSuccess(true);
       timerRef.current = setTimeout(() => {
         navigate('/profile/me');
@@ -166,24 +203,94 @@ export const EditProfilePage: React.FC = () => {
                 )}
               </div>
 
-              {/* Avatar URL */}
-              <div className="flex flex-col gap-1.5">
+              {/* Avatar Upload */}
+              <div className="flex flex-col gap-2">
                 <label className="text-xs font-semibold text-gray-500 flex items-center gap-1.5" htmlFor="avatarUrl">
                   <ImageIcon size={14} />
-                  Avatar Image URL
+                  Profile Picture
                 </label>
+                <div className="flex items-center gap-4">
+                  <div className="w-16 h-16 rounded-full bg-gradient-to-br from-[#1564bf] to-[#4f46e5] text-white text-xl font-bold flex items-center justify-center overflow-hidden border-2 border-gray-200 dark:border-zinc-700 shrink-0">
+                    {previewAvatarUrl ? (
+                      <img src={previewAvatarUrl} alt="Avatar preview" className="w-full h-full object-cover" />
+                    ) : (
+                      (profile?.fullName?.charAt(0) || 'U').toUpperCase()
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="inline-flex items-center gap-2 h-9 px-3.5 rounded-lg border border-gray-300 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 text-xs font-semibold text-gray-700 dark:text-zinc-200 cursor-pointer transition-colors w-fit">
+                      {isUploadingAvatar ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Camera size={14} />
+                      )}
+                      <span>{isUploadingAvatar ? 'Uploading...' : 'Upload from device'}</span>
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/gif,image/webp"
+                        disabled={isUploadingAvatar}
+                        onChange={handleAvatarUpload}
+                        className="hidden"
+                      />
+                    </label>
+                    <span className="text-[11px] text-gray-400">PNG, JPG, GIF, or WebP up to 5 MB</span>
+                  </div>
+                </div>
                 <input
                   id="avatarUrl"
                   type="text"
-                  placeholder="e.g. https://example.com/avatar.jpg"
-                  className={`w-full px-4 py-2.5 bg-transparent border rounded-lg outline-none text-sm dark:text-white dark:border-zinc-800 focus:border-violet-600 ${
+                  placeholder="Or paste an image URL..."
+                  className={`w-full px-4 py-2 bg-transparent border rounded-lg outline-none text-xs dark:text-white dark:border-zinc-800 focus:border-violet-600 ${
                     errors.avatarUrl ? 'border-red-500' : 'border-gray-200'
                   }`}
-                  {...register('avatarUrl')}
+                  {...register('avatarUrl', {
+                    onChange: (e) => setPreviewAvatarUrl(e.target.value),
+                  })}
                 />
                 {errors.avatarUrl && (
                   <p className="text-xs text-red-500">{errors.avatarUrl.message}</p>
                 )}
+              </div>
+
+              {/* Profile Visibility */}
+              <div className="flex flex-col gap-2">
+                <span className="text-xs font-semibold text-gray-500">Profile Visibility</span>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setIsPublic(true)}
+                    className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isPublic
+                        ? 'border-violet-600 bg-violet-50/60 dark:bg-violet-950/30'
+                        : 'border-gray-200 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50'
+                    }`}
+                  >
+                    <Globe size={18} className={isPublic ? 'text-violet-600 mt-0.5' : 'text-gray-400 mt-0.5'} />
+                    <div>
+                      <div className="text-sm font-bold text-gray-900 dark:text-white">Public</div>
+                      <div className="text-xs text-gray-500 dark:text-zinc-400">
+                        Everyone can view your profile details and activity.
+                      </div>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsPublic(false)}
+                    className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                      !isPublic
+                        ? 'border-violet-600 bg-violet-50/60 dark:bg-violet-950/30'
+                        : 'border-gray-200 dark:border-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-800/50'
+                    }`}
+                  >
+                    <Lock size={18} className={!isPublic ? 'text-violet-600 mt-0.5' : 'text-gray-400 mt-0.5'} />
+                    <div>
+                      <div className="text-sm font-bold text-gray-900 dark:text-white">Private</div>
+                      <div className="text-xs text-gray-500 dark:text-zinc-400">
+                        Only your name and avatar appear. Activity is hidden.
+                      </div>
+                    </div>
+                  </button>
+                </div>
               </div>
 
               {/* Notification banners */}

@@ -52,8 +52,13 @@ export interface StudentDashboardResponse {
   enrollments: StudentDashboardEnrollment[];
 }
 
-export const enrollInCourse = async (courseId: string, studentId: string): Promise<Enrollment> => {
-  const response = await apiClient.post<Enrollment>(`/courses/${courseId}/enroll`, { studentId });
+export const enrollInCourse = async (
+  courseId: string,
+  studentId: string,
+  paymentId?: string
+): Promise<Enrollment> => {
+  const query = paymentId ? `?paymentId=${encodeURIComponent(paymentId)}` : '';
+  const response = await apiClient.post<Enrollment>(`/courses/${courseId}/enroll${query}`, { studentId });
   return response.data;
 };
 

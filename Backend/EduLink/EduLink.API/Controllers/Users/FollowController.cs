@@ -1,6 +1,12 @@
-﻿using EduLink.Application.Interfaces.Services.User;
+using EduLink.Application.Interfaces.Persistence;
+using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.Notifications.Aggregates;
+using EduLink.Domain.SharedKernel.Enums;
+using EduLink.Infrastructure.Realtime.Hubs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduLink.API.Controllers.Users;
 
@@ -11,15 +17,21 @@ public sealed class FollowController : ControllerBase
 {
     private readonly IFollowService _followService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IApplicationDbContext _dbContext;
+    private readonly IHubContext<NotificationHub> _hubContext;
     private readonly ILogger<FollowController> _logger;
 
     public FollowController(
         IFollowService followService,
         ICurrentUserService currentUserService,
+        IApplicationDbContext dbContext,
+        IHubContext<NotificationHub> hubContext,
         ILogger<FollowController> logger)
     {
         _followService = followService;
         _currentUserService = currentUserService;
+        _dbContext = dbContext;
+        _hubContext = hubContext;
         _logger = logger;
     }
 
@@ -35,6 +47,46 @@ public sealed class FollowController : ControllerBase
                 return BadRequest(new { message = "You cannot follow yourself" });
 
             await _followService.FollowAsync(currentUserId, userId, cancellationToken);
+
+            // Persist in-app notification for the followed user and push real-time via SignalR
+            var followerName = await _dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == currentUserId)
+                .Select(u => u.FullName)
+                .FirstOrDefaultAsync(cancellationToken) ?? "Someone";
+
+            var message = $"{followerName} started following you.";
+            var notification = new Notification(
+                userId,
+                NotificationType.Message,
+                message,
+                currentUserId,
+                "User");
+
+            await _dbContext.Notifications.AddAsync(notification, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            try
+            {
+                await _hubContext.Clients.User(userId.ToString()).SendAsync(
+                    "ReceiveNotification",
+                    new
+                    {
+                        id = notification.Id,
+                        title = "New Follower",
+                        message,
+                        type = "info",
+                        channel = "in-app",
+                        isRead = false,
+                        createdAt = DateTime.SpecifyKind(notification.CreatedAt, DateTimeKind.Utc)
+                    },
+                    cancellationToken);
+            }
+            catch (Exception hubEx)
+            {
+                _logger.LogWarning(hubEx, "Real-time notification push failed for user {UserId}", userId);
+            }
+
             _logger.LogInformation("User {FollowerId} followed {FollowingId}", currentUserId, userId);
             return Ok(new { message = "User followed successfully" });
         }

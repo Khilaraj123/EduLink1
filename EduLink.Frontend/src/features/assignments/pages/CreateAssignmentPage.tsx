@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check } from 'lucide-react';
+import { ArrowLeft, Check, Paperclip, X } from 'lucide-react';
 import { useAssignmentActions } from '../hooks/useAssignments';
+import { uploadAssignmentAttachment } from '../api/assignmentsApi';
 
 export const CreateAssignmentPage: React.FC = () => {
   const { classroomId } = useParams<{ classroomId: string }>();
@@ -15,13 +16,27 @@ export const CreateAssignmentPage: React.FC = () => {
   const [dueDate, setDueDate] = useState('');
   const [maxScore, setMaxScore] = useState(100);
   const [allowLate, setAllowLate] = useState(true);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    if (files.length > 0) {
+      setSelectedFiles((prev) => [...prev, ...files]);
+    }
+    e.target.value = '';
+  };
+
+  const removeSelectedFile = (index: number) => {
+    setSelectedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!classroomId || !title.trim() || !dueDate) return;
 
     try {
-      await createAssignment({
+      const created = await createAssignment({
         classroomId,
         title,
         description,
@@ -30,10 +45,19 @@ export const CreateAssignmentPage: React.FC = () => {
         allowLate,
       });
 
+      if (selectedFiles.length > 0 && created?.id) {
+        setUploadingFiles(true);
+        for (const file of selectedFiles) {
+          await uploadAssignmentAttachment(created.id, file);
+        }
+      }
+
       navigate(`/classrooms/${classroomId}`);
     } catch (err) {
       console.error(err);
-      alert('Error creating assignment.');
+      alert('Error creating assignment or uploading attachments.');
+    } finally {
+      setUploadingFiles(false);
     }
   };
 
@@ -117,6 +141,45 @@ export const CreateAssignmentPage: React.FC = () => {
               <span>Allow late submissions after deadline</span>
             </label>
           </div>
+
+          <div className="space-y-2 pt-2 border-t border-gray-150 dark:border-zinc-800">
+            <label className="block text-xs font-bold text-gray-500 dark:text-zinc-400">
+              Attach Media & Files (Optional)
+            </label>
+            <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-dashed border-gray-300 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800/60 text-xs font-semibold text-gray-700 dark:text-zinc-300 cursor-pointer transition-colors">
+              <Paperclip size={14} />
+              <span>Choose Images, Videos, Audio, PDFs, or Docs</span>
+              <input
+                type="file"
+                multiple
+                onChange={handleFileChange}
+                className="hidden"
+                accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.json,.zip,.rar,.7z"
+              />
+            </label>
+            {selectedFiles.length > 0 && (
+              <ul className="space-y-1.5 pt-1">
+                {selectedFiles.map((file, idx) => (
+                  <li
+                    key={`${file.name}-${idx}`}
+                    className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-gray-50 dark:bg-zinc-800/60 border border-gray-200 dark:border-zinc-700 text-xs"
+                  >
+                    <span className="truncate text-gray-700 dark:text-zinc-200">
+                      {file.name} ({(file.size / 1024).toFixed(1)} KB)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeSelectedFile(idx)}
+                      className="text-gray-400 hover:text-red-500 shrink-0"
+                      aria-label={`Remove ${file.name}`}
+                    >
+                      <X size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
 
         <div className="flex justify-end gap-3 border-t border-gray-150 dark:border-zinc-800 pt-4">
@@ -129,11 +192,11 @@ export const CreateAssignmentPage: React.FC = () => {
           </button>
           <button
             type="submit"
-            disabled={isCreating}
+            disabled={isCreating || uploadingFiles}
             className="inline-flex items-center gap-1.5 px-5 py-2.5 bg-violet-600 hover:bg-violet-750 disabled:bg-violet-400 text-white text-xs font-bold rounded-lg transition-colors shadow-sm"
           >
             <Check size={16} />
-            {isCreating ? 'Creating...' : 'Post Assignment'}
+            {isCreating || uploadingFiles ? 'Posting...' : 'Post Assignment'}
           </button>
         </div>
       </form>

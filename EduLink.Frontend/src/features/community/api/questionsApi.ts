@@ -33,3 +33,29 @@ export const getUserQuestionVote = async (id: string): Promise<{ targetId: strin
   const response = await apiClient.get<{ targetId: string; userVote: number | null }>(`/questions/${id}/vote`);
   return response.data;
 };
+
+export interface QuestionImage {
+  id: string;
+  fileName: string;
+  url: string;
+  contentType: string;
+  sizeInBytes: number;
+  uploadedAt: string;
+}
+
+export const getQuestionImages = async (questionId: string): Promise<QuestionImage[]> => {
+  const response = await apiClient.get<QuestionImage[]>(`/questions/${questionId}/images`);
+  return response.data;
+};
+
+export const uploadQuestionImage = async (
+  questionId: string,
+  file: File
+): Promise<QuestionImage> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await apiClient.post<QuestionImage>(`/questions/${questionId}/images`, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};

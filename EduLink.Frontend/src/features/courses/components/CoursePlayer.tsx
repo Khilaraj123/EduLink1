@@ -63,6 +63,7 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
       <div className="flex-1 space-y-6">
         {activeLesson ? (
           <LessonVideo
+            key={activeLesson.id}
             lesson={activeLesson}
             isCompleted={isLessonCompleted(activeLesson.id)}
             onComplete={handleLessonComplete}
@@ -105,7 +106,11 @@ export const CoursePlayer: React.FC<CoursePlayerProps> = ({
                   {activeLesson?.title || 'No active lesson'}
                 </h4>
                 <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed whitespace-pre-wrap">
-                  {activeLesson?.content || 'This lesson does not contain details.'}
+                  {activeLesson?.type === 'Quiz'
+                    ? 'Complete the interactive quiz above to mark this lesson finished.'
+                    : activeLesson?.type === 'Article'
+                      ? 'Read the illustrated lesson above and click Mark as Completed when finished.'
+                      : activeLesson?.content || 'Watch the video above to complete this lesson.'}
                 </p>
               </div>
             )}

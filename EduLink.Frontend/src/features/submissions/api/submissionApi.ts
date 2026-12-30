@@ -31,9 +31,34 @@ export const gradeSubmission = async (input: GradeSubmissionInput): Promise<Subm
   return response.data;
 };
 
+import type { AssignmentAttachment } from '../../assignments/api/assignmentsApi';
+
 export const downloadSubmissionFile = async (submissionId: string): Promise<Blob> => {
   const response = await apiClient.get(`/submission/${submissionId}/download`, {
     responseType: 'blob',
   });
+  return response.data;
+};
+
+export const getSubmissionAttachments = async (
+  submissionId: string
+): Promise<AssignmentAttachment[]> => {
+  const response = await apiClient.get<AssignmentAttachment[]>(
+    `/submission/${submissionId}/attachments`
+  );
+  return response.data;
+};
+
+export const uploadSubmissionAttachment = async (
+  submissionId: string,
+  file: File
+): Promise<AssignmentAttachment> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await apiClient.post<AssignmentAttachment>(
+    `/submission/${submissionId}/attachments`,
+    formData,
+    { headers: { 'Content-Type': 'multipart/form-data' } }
+  );
   return response.data;
 };

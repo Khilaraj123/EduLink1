@@ -1,5 +1,5 @@
 import apiClient from '../../../lib/axios';
-import type { UserProfile, UserActivity, UpdateUserInput } from '../types/user.types';
+import type { UserProfile, UserActivity, UpdateUserInput, ProfileContentResponse } from '../types/user.types';
 
 export const getProfileById = async (userId: string): Promise<UserProfile> => {
   const response = await apiClient.get<UserProfile>(`/Profile/${userId}`);
@@ -38,5 +38,29 @@ export const isFollowingUser = async (userId: string): Promise<{ userId: string;
 
 export const getFollowerCount = async (userId: string): Promise<{ userId: string; followerCount: number; followingCount: number }> => {
   const response = await apiClient.get<{ userId: string; followerCount: number; followingCount: number }>(`/follow/${userId}/follower-count`);
+  return response.data;
+};
+
+export const getMyProfileVisibility = async (): Promise<{ isPublic: boolean }> => {
+  const response = await apiClient.get<{ isPublic: boolean }>('/Profile/me/visibility');
+  return response.data;
+};
+
+export const updateMyProfileVisibility = async (isPublic: boolean): Promise<{ isPublic: boolean }> => {
+  const response = await apiClient.put<{ isPublic: boolean }>('/Profile/me/visibility', { isPublic });
+  return response.data;
+};
+
+export const getProfileContent = async (userId: string): Promise<ProfileContentResponse> => {
+  const response = await apiClient.get<ProfileContentResponse>(`/Profile/${userId}/content`);
+  return response.data;
+};
+
+export const uploadMyAvatar = async (file: File): Promise<{ avatarUrl: string }> => {
+  const formData = new FormData();
+  formData.append('file', file);
+  const response = await apiClient.post<{ avatarUrl: string }>('/Profile/me/avatar', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return response.data;
 };

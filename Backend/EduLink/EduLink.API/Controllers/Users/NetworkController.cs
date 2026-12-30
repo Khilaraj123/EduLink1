@@ -1,7 +1,9 @@
 using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.Identity.Aggregates;
 using EduLink.Domain.Profiles.Aggregates;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,11 +16,19 @@ public class NetworkController : ControllerBase
 {
     private readonly IApplicationDbContext _dbContext;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IFollowService _followService;
+    private readonly UserManager<User> _userManager;
 
-    public NetworkController(IApplicationDbContext dbContext, ICurrentUserService currentUserService)
+    public NetworkController(
+        IApplicationDbContext dbContext,
+        ICurrentUserService currentUserService,
+        IFollowService followService,
+        UserManager<User> userManager)
     {
         _dbContext = dbContext;
         _currentUserService = currentUserService;
+        _followService = followService;
+        _userManager = userManager;
     }
 
     [HttpGet("projects/{userId:guid}")]
@@ -112,20 +122,68 @@ public class NetworkController : ControllerBase
     [AllowAnonymous]
     public async Task<IActionResult> SearchDirectory([FromQuery] string? q, CancellationToken cancellationToken)
     {
-        var query = _dbContext.Users.AsNoTracking().Where(u => u.IsActive);
+        // Admin profiles must NEVER be visible in the directory
+        var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
+        var adminIds = adminUsers.Select(a => a.Id).ToHashSet();
+
+        var query = _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.IsActive && !adminIds.Contains(u.Id));
+
         if (!string.IsNullOrWhiteSpace(q))
         {
             var term = q.Trim().ToLower();
-            query = query.Where(u => u.FullName.ToLower().Contains(term) || (u.Email != null && u.Email.ToLower().Contains(term)));
+            query = query.Where(u => u.FullName.ToLower().Contains(term));
         }
 
         var users = await query
             .OrderBy(u => u.FullName)
-            .Take(50)
-            .Select(u => new { u.Id, u.FullName, u.Email, u.AvatarUrl, u.IsVerified })
+            .Take(100)
+            .Select(u => new { u.Id, u.FullName, u.AvatarUrl, u.IsVerified })
             .ToListAsync(cancellationToken);
 
-        return Ok(users);
+        var userIds = users.Select(u => u.Id).ToList();
+        var profiles = await _dbContext.Profiles
+            .AsNoTracking()
+            .Where(p => userIds.Contains(p.UserId))
+            .ToDictionaryAsync(p => p.UserId, cancellationToken);
+
+        var instructorUsers = await _userManager.GetUsersInRoleAsync("Instructor");
+        var instructorIds = instructorUsers.Select(i => i.Id).ToHashSet();
+
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var currentUserId = isAuthenticated ? _currentUserService.GetUserId() : Guid.Empty;
+
+        var results = new List<object>(users.Count);
+        foreach (var u in users)
+        {
+            var profile = profiles.GetValueOrDefault(u.Id);
+            var isPublic = profile?.IsPublic ?? true;
+            var isSelf = isAuthenticated && u.Id == currentUserId;
+            var followerCount = await _followService.GetFollowerCountAsync(u.Id, cancellationToken);
+            var followingCount = await _followService.GetFollowingCountAsync(u.Id, cancellationToken);
+            var isFollowing = isAuthenticated && !isSelf
+                ? await _followService.IsFollowingAsync(currentUserId, u.Id, cancellationToken)
+                : false;
+
+            results.Add(new
+            {
+                id = u.Id,
+                fullName = u.FullName,
+                avatarUrl = u.AvatarUrl,
+                isVerified = u.IsVerified,
+                role = instructorIds.Contains(u.Id) ? "Instructor" : "Student",
+                isPublic,
+                headline = isPublic || isSelf ? profile?.Headline : null,
+                location = isPublic || isSelf ? profile?.Location : null,
+                followerCount,
+                followingCount,
+                isFollowing,
+                isSelf
+            });
+        }
+
+        return Ok(results);
     }
 
     [HttpGet("messages/{otherUserId:guid}")]

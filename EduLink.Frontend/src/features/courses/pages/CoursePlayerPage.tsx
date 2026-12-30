@@ -43,23 +43,28 @@ export const CoursePlayerPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 flex flex-col">
       {/* Classroom Header */}
-      <header className="bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 px-4 py-3 flex items-center justify-between gap-4 sticky top-0 z-30">
-        <div className="flex items-center gap-3">
+      <header className="bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-xl px-5 py-3.5 flex items-center justify-between gap-3 sticky top-0 z-30 shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
           <Link
             to={`/courses/${id}`}
-            className="p-1.5 hover:bg-gray-100 dark:hover:bg-zinc-850 rounded-lg text-gray-500 dark:text-zinc-400 transition-colors"
+            aria-label="Back to course"
+            className="p-2 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-lg text-gray-500 dark:text-zinc-400 transition-colors shrink-0"
           >
             <ArrowLeft size={18} />
           </Link>
-          <div>
-            <h1 className="text-xs font-black text-gray-900 dark:text-white line-clamp-1">{course.title}</h1>
-            <p className="text-[10px] text-gray-450 dark:text-zinc-550 mt-0.5">Classroom Learn Panel</p>
+          <div className="min-w-0">
+            <h1 className="!text-xl !font-bold !leading-snug !m-0 text-gray-900 dark:text-white truncate">
+              {course.title}
+            </h1>
+            <p className="text-xs leading-tight text-gray-500 dark:text-zinc-400 mt-0.5 mb-0">
+              Classroom Learn Panel
+            </p>
           </div>
         </div>
       </header>
 
       {/* Classroom Main Layout */}
-      <div className="flex-1 p-4 lg:p-6">
+      <div className="flex-1 pt-4">
         <CoursePlayer courseDetail={course} enrollmentId={enrollmentId} />
       </div>
     </div>

@@ -34,12 +34,16 @@ namespace EduLink.Persistence.Context
         public DbSet<RubricCriterion> RubricCriteria => Set<RubricCriterion>();
         public DbSet<SubmissionCriterionScore> SubmissionCriterionScores => Set<SubmissionCriterionScore>();
         public DbSet<Question> Questions => Set<Question>();
+        public DbSet<CommunityGroup> Communities => Set<CommunityGroup>();
+        public DbSet<CommunityMember> CommunityMembers => Set<CommunityMember>();
         public DbSet<Answer> Answers => Set<Answer>();
         public DbSet<Vote> Votes => Set<Vote>();
         public DbSet<Comment> Comments => Set<Comment>();
         public DbSet<ReputationTransaction> ReputationTransactions => Set<ReputationTransaction>();
         public DbSet<Submission> Submissions => Set<Submission>();
         public DbSet<Classroom> Classrooms => Set<Classroom>();
+        public DbSet<ClassroomMember> ClassroomMembers => Set<ClassroomMember>();
+        public DbSet<ClassroomAnnouncement> ClassroomAnnouncements => Set<ClassroomAnnouncement>();
         public DbSet<LiveSession> LiveSessions => Set<LiveSession>();
         public DbSet<SessionAttendance> SessionAttendances => Set<SessionAttendance>();
         public DbSet<ClassroomNote> ClassroomNotes => Set<ClassroomNote>();

@@ -89,6 +89,26 @@
 
 body {
   margin: 0;
+  overscroll-behavior-y: contain;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Native-like standalone PWA safe area utilities */
+@media (display-mode: standalone) {
+  body {
+    user-select: none;
+  }
+  input,
+  textarea,
+  p,
+  h1,
+  h2,
+  h3,
+  article,
+  code {
+    user-select: text;
+  }
 }
 
 h1,

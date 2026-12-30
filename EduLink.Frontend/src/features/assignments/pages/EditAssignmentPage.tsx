@@ -1,7 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, Save, Paperclip } from 'lucide-react';
 import { useAssignment, useAssignmentActions } from '../hooks/useAssignments';
+import {
+  getAssignmentAttachments,
+  uploadAssignmentAttachment,
+  deleteAssignmentAttachment,
+  type AssignmentAttachment,
+} from '../api/assignmentsApi';
+import AttachmentList from '../components/AttachmentList';
 
 export const EditAssignmentPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -16,6 +23,50 @@ export const EditAssignmentPage: React.FC = () => {
   const [dueDate, setDueDate] = useState('');
   const [maxScore, setMaxScore] = useState(100);
   const [allowLate, setAllowLate] = useState(true);
+  const [attachments, setAttachments] = useState<AssignmentAttachment[]>([]);
+  const [uploading, setUploading] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    getAssignmentAttachments(id)
+      .then(setAttachments)
+      .catch(() => setAttachments([]));
+  }, [id]);
+
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!id) return;
+    const files = Array.from(e.target.files ?? []);
+    if (files.length === 0) return;
+    setUploading(true);
+    try {
+      const uploaded: AssignmentAttachment[] = [];
+      for (const file of files) {
+        uploaded.push(await uploadAssignmentAttachment(id, file));
+      }
+      setAttachments((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      console.error(err);
+      alert('Failed to upload attachment.');
+    } finally {
+      setUploading(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    if (!id) return;
+    setDeletingId(attachmentId);
+    try {
+      await deleteAssignmentAttachment(id, attachmentId);
+      setAttachments((prev) => prev.filter((a) => a.id !== attachmentId));
+    } catch (err) {
+      console.error(err);
+      alert('Failed to delete attachment.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   useEffect(() => {
     if (assignment) {
@@ -141,6 +192,32 @@ export const EditAssignmentPage: React.FC = () => {
               />
               <span>Allow late submissions after deadline</span>
             </label>
+          </div>
+
+          <div className="space-y-3 pt-2 border-t border-gray-150 dark:border-zinc-800">
+            <div className="flex items-center justify-between gap-3">
+              <label className="block text-xs font-bold text-gray-500 dark:text-zinc-400">
+                Attachments & Media
+              </label>
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 text-xs font-semibold text-gray-700 dark:text-zinc-200 cursor-pointer">
+                <Paperclip size={13} />
+                <span>{uploading ? 'Uploading...' : 'Add File'}</span>
+                <input
+                  type="file"
+                  multiple
+                  disabled={uploading}
+                  onChange={handleUploadFiles}
+                  className="hidden"
+                  accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.json,.zip,.rar,.7z"
+                />
+              </label>
+            </div>
+            <AttachmentList
+              attachments={attachments}
+              onDelete={handleDeleteAttachment}
+              deletingId={deletingId}
+              emptyText="No files attached yet."
+            />
           </div>
         </div>
 

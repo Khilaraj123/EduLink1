@@ -1,8 +1,12 @@
 using EduLink.Application.DTOs.Assignment;
+using EduLink.Application.DTOs.Common;
+using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Services.Assignment;
 using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.Files.Aggregates;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace EduLink.API.Controllers.Assignments;
 
@@ -13,16 +17,37 @@ public class SubmissionsController : ControllerBase
 {
     private readonly ISubmissionService _submissionService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IApplicationDbContext _dbContext;
+    private readonly IWebHostEnvironment _environment;
     private readonly ILogger<SubmissionsController> _logger;
 
     public SubmissionsController(
         ISubmissionService submissionService,
         ICurrentUserService currentUserService,
+        IApplicationDbContext dbContext,
+        IWebHostEnvironment environment,
         ILogger<SubmissionsController> logger)
     {
         _submissionService = submissionService;
         _currentUserService = currentUserService;
+        _dbContext = dbContext;
+        _environment = environment;
         _logger = logger;
+    }
+
+    private async Task<bool> CanManageAssignmentAsync(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        if (User.IsInRole("Admin")) return true;
+        var userId = _currentUserService.GetUserId();
+        return await _dbContext.Assignments
+            .AsNoTracking()
+            .Where(a => a.Id == assignmentId)
+            .Join(
+                _dbContext.Classrooms.AsNoTracking(),
+                a => a.ClassroomId,
+                c => c.Id,
+                (_, c) => c.InstructorId)
+            .AnyAsync(instructorId => instructorId == userId, cancellationToken);
     }
 
     [HttpGet("{submissionId:guid}", Name = "GetSubmissionById")]
@@ -34,7 +59,7 @@ public class SubmissionsController : ControllerBase
         {
             var submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
             var currentUserId = _currentUserService.GetUserId();
-            if (submission.StudentId != currentUserId && !User.IsInRole("Instructor") && !User.IsInRole("Admin"))
+            if (submission.StudentId != currentUserId && !await CanManageAssignmentAsync(submission.AssignmentId, cancellationToken))
                 return Forbid();
 
             return Ok(submission);
@@ -54,6 +79,9 @@ public class SubmissionsController : ControllerBase
     {
         try
         {
+            if (!await CanManageAssignmentAsync(assignmentId, cancellationToken))
+                return Forbid();
+
             var submissions = await _submissionService.GetByAssignmentIdAsync(
                 assignmentId,
                 cancellationToken);
@@ -126,6 +154,10 @@ public class SubmissionsController : ControllerBase
     {
         try
         {
+            var existing = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
+            if (!await CanManageAssignmentAsync(existing.AssignmentId, cancellationToken))
+                return Forbid();
+
             var submission = await _submissionService.GradeAsync(submissionId, request, cancellationToken);
 
             _logger.LogInformation(
@@ -152,7 +184,7 @@ public class SubmissionsController : ControllerBase
         {
             var submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
             var currentUserId = _currentUserService.GetUserId();
-            if (submission.StudentId != currentUserId && !User.IsInRole("Instructor") && !User.IsInRole("Admin"))
+            if (submission.StudentId != currentUserId && !await CanManageAssignmentAsync(submission.AssignmentId, cancellationToken))
                 return Forbid();
 
             if (string.IsNullOrEmpty(submission.TextContent))
@@ -167,6 +199,68 @@ public class SubmissionsController : ControllerBase
         {
             _logger.LogWarning(ex, "Failed to download submission {SubmissionId}", submissionId);
             return NotFound(new { message = ex.Message });
+        }
+    }
+
+    [HttpGet("{submissionId:guid}/attachments")]
+    public async Task<ActionResult<IReadOnlyCollection<FileUploadDto>>> GetAttachmentsAsync(
+        Guid submissionId,
+        CancellationToken cancellationToken = default)
+    {
+        var submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
+        var currentUserId = _currentUserService.GetUserId();
+        if (submission.StudentId != currentUserId && !await CanManageAssignmentAsync(submission.AssignmentId, cancellationToken))
+            return Forbid();
+
+        var attachments = await _dbContext.FileAttachments
+            .AsNoTracking()
+            .Where(f => f.SubmissionId == submissionId)
+            .OrderBy(f => f.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(attachments.Select(AssignmentAttachmentStorage.ToDto).ToList());
+    }
+
+    [HttpPost("{submissionId:guid}/attachments")]
+    [Authorize(Roles = "Student")]
+    [RequestSizeLimit(AssignmentAttachmentStorage.MaxAttachmentBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = AssignmentAttachmentStorage.MaxAttachmentBytes)]
+    public async Task<ActionResult<FileUploadDto>> UploadAttachmentAsync(
+        Guid submissionId,
+        IFormFile file,
+        CancellationToken cancellationToken = default)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(new { message = "Please select a file to upload." });
+
+        SubmissionDto submission;
+        try
+        {
+            submission = await _submissionService.GetByIdAsync(submissionId, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+
+        var currentUserId = _currentUserService.GetUserId();
+        if (submission.StudentId != currentUserId)
+            return Forbid();
+
+        try
+        {
+            var (url, metadata) = await AssignmentAttachmentStorage.SaveFileAsync(
+                _environment, Request, file, "submissions", submissionId, cancellationToken);
+
+            var attachment = new FileAttachment(url, metadata, currentUserId, submissionId: submissionId);
+            await _dbContext.FileAttachments.AddAsync(attachment, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+
+            return Ok(AssignmentAttachmentStorage.ToDto(attachment));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
     }
 }

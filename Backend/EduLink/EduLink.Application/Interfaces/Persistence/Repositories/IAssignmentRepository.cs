@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Assessments.Aggregates;
+using EduLink.Domain.Assessments.Aggregates;
 
 namespace EduLink.Application.Interfaces.Persistence.Repositories
 {
@@ -11,5 +11,7 @@ namespace EduLink.Application.Interfaces.Persistence.Repositories
         Task<Assignment?> GetBySubmissionIdAsync(
              Guid submissionId,
              CancellationToken cancellationToken = default);
+
+        void MarkSubmissionAsAdded(Submission submission);
     }
 }

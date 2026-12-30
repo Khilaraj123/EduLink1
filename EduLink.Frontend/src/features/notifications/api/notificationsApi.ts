@@ -1,5 +1,22 @@
 import apiClient from '../../../lib/axios';
-import type { SendEmailInput, SendPushInput, SendInAppInput } from '../types/notification.types';
+import type { NotificationItem, SendEmailInput, SendPushInput, SendInAppInput } from '../types/notification.types';
+
+export const getMyNotifications = async (): Promise<NotificationItem[]> => {
+  const response = await apiClient.get<NotificationItem[]>('/notifications/me');
+  return Array.isArray(response.data) ? response.data : [];
+};
+
+export const markNotificationRead = async (id: string): Promise<void> => {
+  await apiClient.put(`/notifications/${id}/read`);
+};
+
+export const markAllNotificationsRead = async (): Promise<void> => {
+  await apiClient.put('/notifications/read-all');
+};
+
+export const clearMyNotifications = async (): Promise<void> => {
+  await apiClient.delete('/notifications/clear');
+};
 
 export const sendEmailNotification = async (input: SendEmailInput): Promise<{ message: string }> => {
   const { email, subject, message } = input;

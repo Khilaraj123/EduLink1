@@ -53,6 +53,66 @@ namespace EduLink.API.Controllers.Classrooms
                 classroom);
         }
 
+        [HttpPost("join")]
+        public async Task<IActionResult> Join(
+            [FromBody] JoinClassroomDto dto,
+            CancellationToken cancellationToken)
+        {
+            var classroomId = await _classroomService.JoinByInviteCodeAsync(
+                dto.InviteCode,
+                cancellationToken);
+
+            return Ok(new { classroomId });
+        }
+
+        [HttpGet("{id:guid}/members")]
+        public async Task<IActionResult> GetMembers(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            var members = await _classroomService.GetMembersAsync(id, cancellationToken);
+            return Ok(members);
+        }
+
+        [HttpDelete("{id:guid}/members/{userId:guid}")]
+        public async Task<IActionResult> RemoveMember(
+            Guid id,
+            Guid userId,
+            CancellationToken cancellationToken)
+        {
+            await _classroomService.RemoveMemberAsync(id, userId, cancellationToken);
+            return NoContent();
+        }
+
+        [HttpGet("{id:guid}/announcements")]
+        public async Task<IActionResult> GetAnnouncements(
+            Guid id,
+            CancellationToken cancellationToken)
+        {
+            var announcements = await _classroomService.GetAnnouncementsAsync(id, cancellationToken);
+            return Ok(announcements);
+        }
+
+        [HttpPost("{id:guid}/announcements")]
+        public async Task<IActionResult> CreateAnnouncement(
+            Guid id,
+            [FromBody] CreateClassroomAnnouncementDto dto,
+            CancellationToken cancellationToken)
+        {
+            var announcement = await _classroomService.CreateAnnouncementAsync(id, dto, cancellationToken);
+            return Created($"/api/classroom/{id}/announcements/{announcement.Id}", announcement);
+        }
+
+        [HttpDelete("{id:guid}/announcements/{announcementId:guid}")]
+        public async Task<IActionResult> DeleteAnnouncement(
+            Guid id,
+            Guid announcementId,
+            CancellationToken cancellationToken)
+        {
+            await _classroomService.DeleteAnnouncementAsync(id, announcementId, cancellationToken);
+            return NoContent();
+        }
+
         [HttpPut("{id:guid}")]
         [Authorize(Roles = "Instructor,Admin")]
         public async Task<IActionResult> Update(

@@ -1,7 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { HubConnectionBuilder, HubConnection, LogLevel } from '@microsoft/signalr';
-import { sendEmailNotification, sendPushNotification, sendInAppNotification } from '../api/notificationsApi';
+import {
+  sendEmailNotification,
+  sendPushNotification,
+  sendInAppNotification,
+  getMyNotifications,
+} from '../api/notificationsApi';
 import { useNotificationStore } from '../store/notificationStore';
 import useAuth from '../../auth/hooks/useAuth';
 import type { SendEmailInput, SendPushInput, SendInAppInput } from '../types/notification.types';
@@ -49,7 +54,30 @@ export const useSignalRNotifications = () => {
   const connectionRef = useRef<HubConnection | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const addNotification = useNotificationStore((state) => state.addNotification);
+  const setNotifications = useNotificationStore((state) => state.setNotifications);
+  const upsertNotification = useNotificationStore((state) => state.upsertNotification);
   const { token, isAuthenticated } = useAuth();
+
+  // Sync persisted in-app notifications from backend on login/mount
+  useEffect(() => {
+    if (!isAuthenticated || !token) {
+      setNotifications([]);
+      return;
+    }
+
+    let cancelled = false;
+    getMyNotifications()
+      .then((items) => {
+        if (!cancelled) {
+          setNotifications(items);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, token, setNotifications]);
 
   useEffect(() => {
     if (!isAuthenticated || !token) {
@@ -83,7 +111,20 @@ export const useSignalRNotifications = () => {
         const title = payload.title || payload.Title || 'New Notification';
         const message = payload.message || payload.Message || '';
         const type = payload.type || payload.Type || 'info';
-        addNotification(title, message, type, 'in-app');
+        const id = payload.id || payload.Id;
+        if (id) {
+          upsertNotification({
+            id: String(id),
+            title,
+            message,
+            type,
+            channel: 'in-app',
+            isRead: Boolean(payload.isRead ?? payload.IsRead ?? false),
+            createdAt: payload.createdAt || payload.CreatedAt || new Date().toISOString(),
+          });
+        } else {
+          addNotification(title, message, type, 'in-app');
+        }
       }
     };
 
@@ -117,7 +158,7 @@ export const useSignalRNotifications = () => {
       }
       void newConnection.stop();
     };
-  }, [token, isAuthenticated, addNotification]);
+  }, [token, isAuthenticated, addNotification, upsertNotification]);
 
   return { isConnected };
 };

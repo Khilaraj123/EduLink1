@@ -62,6 +62,11 @@ namespace EduLink.Persistence.Repositories
                     cancellationToken);
         }
 
+        public void MarkSubmissionAsAdded(Submission submission)
+        {
+            _context.Entry(submission).State = EntityState.Added;
+        }
+
         public void Remove(Assignment entity)
         {
             _context.Assignments

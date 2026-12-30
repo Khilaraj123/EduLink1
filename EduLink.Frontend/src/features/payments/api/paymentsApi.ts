@@ -30,3 +30,20 @@ export const verifyEsewaPayment = async (transactionId: string): Promise<VerifyP
   const response = await apiClient.get<VerifyPaymentResponse>(`/payments/verify/esewa?transactionId=${transactionId}`);
   return response.data;
 };
+
+export interface DemoPaymentResponse {
+  success: boolean;
+  paymentId: string;
+  transactionId: string;
+  method: string;
+  amount: number;
+  currency: string;
+}
+
+export const completeDemoPayment = async (data: {
+  courseId: string;
+  method: 'stripe' | 'khalti' | 'esewa';
+}): Promise<DemoPaymentResponse> => {
+  const response = await apiClient.post<DemoPaymentResponse>('/payments/demo/complete', data);
+  return response.data;
+};

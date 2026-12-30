@@ -22,5 +22,7 @@ namespace EduLink.Application.Interfaces.Persistence.Repositories
         Task<Course?> GetByReviewIdAsync(Guid reviewId, CancellationToken cancellationToken = default);
 
         void MarkSectionAsAdded(Section section);
+
+        void MarkLessonAsAdded(Lesson lesson);
     }
 }

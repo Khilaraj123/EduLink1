@@ -3,6 +3,11 @@ import { Link } from "react-router-dom";
 import { Bell, Check, ExternalLink, ShieldAlert } from "lucide-react";
 import { useNotificationStore } from "../store/notificationStore";
 import { useSignalRNotifications } from "../hooks/useNotifications";
+import {
+  getMyNotifications,
+  markNotificationRead,
+  markAllNotificationsRead,
+} from "../api/notificationsApi";
 import NotificationItem from "./NotificationItem";
 
 export const NotificationBell: React.FC = () => {
@@ -12,10 +17,33 @@ export const NotificationBell: React.FC = () => {
   // Connect to SignalR Notification Hub
   const { isConnected } = useSignalRNotifications();
 
-  const { notifications, markAsRead, markAllAsRead, getUnreadCount } =
-    useNotificationStore();
+  const {
+    notifications,
+    setNotifications,
+    markAsRead,
+    markAllAsRead,
+    getUnreadCount,
+  } = useNotificationStore();
   const unreadCount = getUnreadCount();
   const latestNotifications = notifications.slice(0, 5);
+
+  const handleToggleOpen = () => {
+    const next = !isOpen;
+    setIsOpen(next);
+    if (next) {
+      getMyNotifications().then(setNotifications).catch(() => {});
+    }
+  };
+
+  const handleMarkAsRead = (id: string) => {
+    markAsRead(id);
+    markNotificationRead(id).catch(() => {});
+  };
+
+  const handleMarkAllAsRead = () => {
+    markAllAsRead();
+    markAllNotificationsRead().catch(() => {});
+  };
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -36,7 +64,7 @@ export const NotificationBell: React.FC = () => {
       {/* Bell Button */}
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={handleToggleOpen}
         className="relative p-2 text-gray-500 dark:text-zinc-400 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-full transition-colors focus:outline-none"
         title="Notifications"
       >
@@ -78,7 +106,7 @@ export const NotificationBell: React.FC = () => {
             {unreadCount > 0 && (
               <button
                 type="button"
-                onClick={markAllAsRead}
+                onClick={handleMarkAllAsRead}
                 className="inline-flex items-center gap-1 text-[10px] font-bold text-violet-600 dark:text-violet-400 hover:underline"
               >
                 <Check size={12} />
@@ -102,7 +130,7 @@ export const NotificationBell: React.FC = () => {
                 <NotificationItem
                   key={notif.id}
                   notification={notif}
-                  onMarkRead={markAsRead}
+                  onMarkRead={handleMarkAsRead}
                 />
               ))
             )}

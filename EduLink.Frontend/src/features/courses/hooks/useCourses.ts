@@ -1,7 +1,19 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { getAllCourses, getAllCategories, createCourse } from '../api/courseApi';
+import {
+  getAllCourses,
+  getAllCategories,
+  createCourse,
+  createCategory,
+  updateCategory,
+} from '../api/courseApi';
 import { getStudentDashboard, getInstructorDashboard } from '../api/enrollmentApi';
-import type { Course, Category, CreateCourseInput } from '../types/course.types';
+import type {
+  Course,
+  Category,
+  CreateCourseInput,
+  CreateCategoryInput,
+  UpdateCategoryInput,
+} from '../types/course.types';
 import type { StudentDashboardResponse, InstructorDashboardResponse } from '../api/enrollmentApi';
 
 export const useCourses = () => {
@@ -34,6 +46,24 @@ export const useCourses = () => {
     },
   });
 
+  const createCategoryMutation = useMutation<Category, Error, CreateCategoryInput>({
+    mutationFn: createCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+  });
+
+  const updateCategoryMutation = useMutation<
+    Category,
+    Error,
+    { id: string; data: UpdateCategoryInput }
+  >({
+    mutationFn: ({ id, data }) => updateCategory(id, data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['categories'] });
+    },
+  });
+
   return {
     courses: coursesQuery.data || [],
     isLoading: coursesQuery.isLoading,
@@ -50,6 +80,12 @@ export const useCourses = () => {
 
     createCourse: createCourseMutation.mutateAsync,
     isCreating: createCourseMutation.isPending,
+
+    createCategory: createCategoryMutation.mutateAsync,
+    isCreatingCategory: createCategoryMutation.isPending,
+
+    updateCategory: updateCategoryMutation.mutateAsync,
+    isUpdatingCategory: updateCategoryMutation.isPending,
   };
 };
 

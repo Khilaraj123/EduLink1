@@ -1,5 +1,8 @@
-﻿using EduLink.Application.DTOs.Course;
+using EduLink.Application.DTOs.Course;
+using EduLink.Application.Interfaces.Services;
 using EduLink.Application.Interfaces.Services.Course;
+using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.SharedKernel.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,13 +14,19 @@ namespace EduLink.API.Controllers.Courses;
 public class CurriculumController : ControllerBase
 {
     private readonly ICurriculumService _curriculumService;
+    private readonly ICourseService _courseService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILogger<CurriculumController> _logger;
 
     public CurriculumController(
         ICurriculumService curriculumService,
+        ICourseService courseService,
+        ICurrentUserService currentUserService,
         ILogger<CurriculumController> logger)
     {
         _curriculumService = curriculumService;
+        _courseService = courseService;
+        _currentUserService = currentUserService;
         _logger = logger;
     }
 
@@ -29,6 +38,20 @@ public class CurriculumController : ControllerBase
     {
         try
         {
+            var course = await _courseService.GetByIdAsync(courseId, cancellationToken);
+            if (course is null)
+                return NotFound(new { message = "Course not found." });
+
+            if (course.Status != CourseStatus.Published)
+            {
+                var isAdmin = User.Identity?.IsAuthenticated == true && User.IsInRole("Admin");
+                var isOwner = User.Identity?.IsAuthenticated == true &&
+                              course.InstructorId == _currentUserService.GetUserId();
+
+                if (!isAdmin && !isOwner)
+                    return NotFound(new { message = "Course not found." });
+            }
+
             var sections = await _curriculumService.GetSectionsAsync(courseId, cancellationToken);
             return Ok(sections);
         }

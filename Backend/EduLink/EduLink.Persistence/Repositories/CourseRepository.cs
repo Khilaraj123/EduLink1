@@ -127,5 +127,10 @@ namespace EduLink.Persistence.Repositories
         {
             _context.Entry(section).State = EntityState.Added;
         }
+
+        public void MarkLessonAsAdded(Lesson lesson)
+        {
+            _context.Entry(lesson).State = EntityState.Added;
+        }
     }
 }

@@ -1,5 +1,9 @@
 using EduLink.Application.DTOs.Payment;
+using EduLink.Application.Interfaces.Persistence;
+using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Payments;
+using EduLink.Application.Interfaces.Services.User;
+using EduLink.Domain.Payments.Aggregates;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,18 +17,72 @@ namespace EduLink.API.Controllers.Payments
         private readonly IStripeService _stripeService;
         private readonly IKhaltiService _khaltiService;
         private readonly IEsewaService _esewaService;
+        private readonly ICourseRepository _courseRepository;
+        private readonly IPaymentRepository _paymentRepository;
+        private readonly ICurrentUserService _currentUserService;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ILogger<PaymentsController> _logger;
 
         public PaymentsController(
             IStripeService stripeService,
             IKhaltiService khaltiService,
             IEsewaService esewaService,
+            ICourseRepository courseRepository,
+            IPaymentRepository paymentRepository,
+            ICurrentUserService currentUserService,
+            IUnitOfWork unitOfWork,
             ILogger<PaymentsController> logger)
         {
             _stripeService = stripeService;
             _khaltiService = khaltiService;
             _esewaService = esewaService;
+            _courseRepository = courseRepository;
+            _paymentRepository = paymentRepository;
+            _currentUserService = currentUserService;
+            _unitOfWork = unitOfWork;
             _logger = logger;
+        }
+
+        public sealed record DemoPaymentRequest(Guid CourseId, string Method = "stripe");
+
+        [HttpPost("demo/complete")]
+        public async Task<ActionResult<object>> CompleteDemoPaymentAsync(
+            [FromBody] DemoPaymentRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            var userId = _currentUserService.GetUserId();
+            var course = await _courseRepository.GetByIdAsync(request.CourseId, cancellationToken);
+            if (course is null)
+                return NotFound(new { success = false, message = "Course not found." });
+
+            var method = string.IsNullOrWhiteSpace(request.Method)
+                ? "stripe"
+                : request.Method.Trim().ToLowerInvariant();
+            var transactionId = $"DEMO-{method.ToUpperInvariant()}-{Guid.NewGuid():N}"[..24];
+
+            Guid paymentId = Guid.Empty;
+            if (course.Price.Amount > 0)
+            {
+                var payment = new Payment(userId, course.Id, course.Price, transactionId);
+                payment.Complete();
+                await _paymentRepository.AddAsync(payment, cancellationToken);
+                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                paymentId = payment.Id;
+            }
+
+            _logger.LogInformation(
+                "Demo payment completed ({Method}, tx={TransactionId}, payment={PaymentId}) for user {UserId} and course {CourseId}",
+                method, transactionId, paymentId, userId, course.Id);
+
+            return Ok(new
+            {
+                success = true,
+                paymentId,
+                transactionId,
+                method,
+                amount = course.Price.Amount,
+                currency = course.Price.Currency
+            });
         }
 
         [HttpPost("checkout/stripe")]

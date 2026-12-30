@@ -24,7 +24,7 @@ try
     builder.Host.UseSerilog((context, loggerConfig) =>
     {
         var logFilePath = context.Configuration["Logging:FilePath"]
-            ?? @"D:\user\5th sem Project\Backend\EduLink\Logs\edulink-.log";
+            ?? Path.Combine(context.HostingEnvironment.ContentRootPath, "Logs", "edulink-.log");
 
         var logDirectory = Path.GetDirectoryName(logFilePath);
         if (!string.IsNullOrEmpty(logDirectory))
@@ -79,7 +79,6 @@ try
     app.UseExceptionMiddleware();
     app.UseRequestLoggingMiddleware();
     app.UsePerformanceMonitoringMiddleware();
-    app.UseRateLimitingMiddleware();
 
 
 
@@ -98,6 +97,13 @@ try
         app.UseHttpsRedirection();
     }
     app.UseCorsConfiguration();
+    app.UseRateLimitingMiddleware();
+
+    var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+    Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "videos"));
+    Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "images"));
+    app.UseStaticFiles();
+
     app.UseAuthentication();
     app.UseAuthorization();
 

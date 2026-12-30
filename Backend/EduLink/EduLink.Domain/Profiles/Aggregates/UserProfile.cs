@@ -1,4 +1,4 @@
-﻿using EduLink.Domain.Common;
+using EduLink.Domain.Common;
 using EduLink.Domain.Profiles.Events;
 using EduLink.Domain.SharedKernel.Enums;
 using EduLink.Domain.SharedKernel.ValueObjects;
@@ -28,6 +28,7 @@ public class UserProfile : AuditableEntity
     public Guid UserId { get; private set; }
     public string? Headline { get; private set; }
     public string? Location { get; private set; }
+    public bool IsPublic { get; private set; } = true;
 
     public IReadOnlyCollection<Skill> Skills => _skills.AsReadOnly();
     public IReadOnlyCollection<UserProfileLink> Links => _links.AsReadOnly();
@@ -38,6 +39,12 @@ public class UserProfile : AuditableEntity
         Location = location;
 
         AddDomainEvent(new ProfileUpdatedEvent(Id, UserId));
+    }
+
+    public void SetVisibility(bool isPublic)
+    {
+        IsPublic = isPublic;
+        MarkUpdated();
     }
 
     public void AddSkill(Skill skill)

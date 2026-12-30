@@ -28,6 +28,10 @@ internal sealed class UserProfileConfiguration : IEntityTypeConfiguration<UserPr
         builder.Property(p => p.Location)
             .HasMaxLength(200);
 
+        builder.Property(p => p.IsPublic)
+            .IsRequired()
+            .HasDefaultValue(true);
+
         builder.OwnsMany(p => p.Skills, skillBuilder =>
         {
             skillBuilder.ToTable("ProfileSkills");

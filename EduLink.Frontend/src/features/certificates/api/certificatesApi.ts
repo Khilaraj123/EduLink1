@@ -15,3 +15,22 @@ export const getCertificateDownloadUrl = (id: string): string => {
   const baseURL = apiClient.defaults.baseURL || 'http://localhost:5000/api';
   return `${baseURL}/Certificates/${id}/download`;
 };
+
+export const downloadCertificatePdf = async (
+  id: string
+): Promise<{ blob: Blob; filename: string }> => {
+  const response = await apiClient.get<Blob>(`/Certificates/${id}/download`, {
+    responseType: 'blob',
+  });
+
+  const contentDisposition = response.headers['content-disposition'] as string | undefined;
+  let filename = `certificate-${id}.pdf`;
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename\*?=(?:UTF-8'')?["']?([^"';]+)["']?/i);
+    if (match?.[1]) {
+      filename = decodeURIComponent(match[1].trim());
+    }
+  }
+
+  return { blob: response.data, filename };
+};

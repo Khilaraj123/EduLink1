@@ -4,6 +4,7 @@ using EduLink.Application.DTOs.Course;
 using EduLink.Application.Interfaces.Persistence;
 using EduLink.Application.Interfaces.Persistence.Repositories;
 using EduLink.Application.Interfaces.Services.Course;
+using EduLink.Application.Interfaces.Services.User;
 using EduLink.Domain.Common;
 using EduLink.Domain.Learning.Aggregates;
 using Microsoft.Extensions.Logging;
@@ -14,17 +15,20 @@ public sealed class CategoryService : ICategoryService
 {
     private readonly ICategoryRepository _categoryRepository;
     private readonly IUnitOfWork _unitOfWork;
+    private readonly ICurrentUserService _currentUserService;
     private readonly IMapper _mapper;
     private readonly ILogger<CategoryService> _logger;
 
     public CategoryService(
         ICategoryRepository categoryRepository,
         IUnitOfWork unitOfWork,
+        ICurrentUserService currentUserService,
         IMapper mapper,
         ILogger<CategoryService> logger)
     {
         _categoryRepository = categoryRepository;
         _unitOfWork = unitOfWork;
+        _currentUserService = currentUserService;
         _mapper = mapper;
         _logger = logger;
     }
@@ -68,7 +72,11 @@ public sealed class CategoryService : ICategoryService
             throw new DomainException($"A category with name '{request.Name}' already exists.");
         }
 
-        var category = new Category(request.Name, request.Description);
+        var currentUserId = _currentUserService.IsAuthenticated()
+            ? _currentUserService.GetUserId()
+            : (Guid?)null;
+
+        var category = new Category(request.Name, request.Description, currentUserId);
 
         await _categoryRepository.AddAsync(category, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
@@ -86,6 +94,18 @@ public sealed class CategoryService : ICategoryService
     {
         var category = await GetCategoryOrThrowAsync(categoryId, cancellationToken);
 
+        var isAdmin = _currentUserService.IsInRole("Admin");
+        var currentUserId = _currentUserService.IsAuthenticated()
+            ? _currentUserService.GetUserId()
+            : (Guid?)null;
+
+        if (!isAdmin && (category.CreatedBy is null || category.CreatedBy != currentUserId))
+        {
+            _logger.LogWarning("Category {CategoryId} update denied for user {UserId}",
+                categoryId, currentUserId);
+            throw new ForbiddenAccessException("You can only edit categories that you created.");
+        }
+
         // Check if another category with same name exists
         var existingCategory = await _categoryRepository.GetByNameAsync(
             request.Name,
@@ -98,7 +118,7 @@ public sealed class CategoryService : ICategoryService
             throw new DomainException($"A category with name '{request.Name}' already exists.");
         }
 
-        category.UpdateDetails(request.Name, request.Description);
+        category.UpdateDetails(request.Name, request.Description, currentUserId);
 
         _categoryRepository.Update(category);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
